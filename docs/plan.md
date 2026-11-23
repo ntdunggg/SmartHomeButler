@@ -30,9 +30,9 @@ Khi xong một việc: đánh dấu ở đây, cập nhật `roadmap.md`, ghi `C
 Bước quan trọng nhất: nó định nghĩa “chạy đúng” và quyết định lỗi nào là *Chặn*.
 
 - [x] Chọn use case: 13 use case có test + 3 use case cho bước ③–⑤ → [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md).
-- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 7/13 đạt**; 6 cái hỏng do lỗi 01, 02, 03, 11, 12, 13 (đánh dấu `xfail(strict=True)`).
+- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 8/13 đạt**; 5 cái hỏng do lỗi 01, 03, 11, 12, 13 (đánh dấu `xfail(strict=True)`).
 - [x] Rà sổ lỗi: lỗi 01 lên **Chặn** (TC-04); ghi thêm lỗi 11 (Cao), 12 (Chặn, bước ⑤), 13.
-- [ ] **Đưa danh sách cho thầy duyệt** (tài liệu `docs/gui-thay/dac-ta-use-case.md`).
+- [x] **Thầy đã duyệt danh sách** (2026-11-23, tài liệu `docs/gui-thay/dac-ta-use-case.md`).
 - [ ] Bộ câu biến thể cho từng use case (`evals/datasets/usecases.jsonl`, 5–10 cách nói) để tính độ chính xác theo use case — làm cùng bước ④.
 
 Danh sách gợi ý ban đầu (đã chốt thành [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md)):
@@ -56,7 +56,7 @@ Danh sách gợi ý ban đầu (đã chốt thành [`kich-ban-kiem-thu.md`](kich
 
 Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
-- [ ] **Lỗi 02** (Cao), đợt 1: chặn thực thi ngay câu có yếu tố thời gian; tách số đi kèm `phút / tiếng / giây` trước khi bắt tham số thiết bị; hỏi “làm ngay không?”. Regex, không hassil. Chi tiết: [finding 02](findings/02-timed-commands.md).
+- [x] **Lỗi 02** (Cao), đợt 1 (xong 2026-11-23, nhánh `fix/02-timed-commands`; `timed` dev 19.0% → 100%, `ha_vi` dev 67.6% → 70.5%, TC-12 đạt; nơi treo câu hỏi theo [ADR-0009](decisions/0009-truong-pending-timed.md)): chặn thực thi ngay câu có yếu tố thời gian; tách số đi kèm `phút / tiếng / giây` trước khi bắt tham số thiết bị; hỏi “làm ngay không?”. Regex, không hassil. Chi tiết: [finding 02](findings/02-timed-commands.md).
 - [ ] **Lỗi 11** (Cao, TC-02): “nóng quá” với `speaker_location` phòng bố mẹ lại chỉnh điều hoà phòng khách. Viết file finding trước khi sửa.
 - [ ] **Lỗi 01** (Chặn, TC-04): sửa theo [ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md) và [finding 01](findings/01-relative-magnitude.md).
 - [ ] **Lỗi 05** (Cao): “tất cả … trong <phòng>” phải giới hạn trong phòng đó; “ở đây” khi không biết vị trí người nói thì hỏi lại. Viết file finding trước khi sửa.
@@ -87,10 +87,11 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
 Ghi lại để không mất, chỉ làm khi 5 bước trên xong hoặc khi một mục trở thành *Chặn*:
 
-- Lỗi mức Trung bình và Thấp trong [sổ lỗi](findings/README.md): 01, 04, 06, 07, 08, 09, 10.
+- Lỗi mức Trung bình và Thấp trong [sổ lỗi](findings/README.md): 01, 04, 06, 07, 08, 09, 10, 15, 16.
 - Bộ hẹn giờ thật (đợt 2 của lỗi 02, cần ADR riêng) và trigger do người dùng đặt.
 - Bộ nhớ dài hạn lưu DB.
 - Dataset `relative.jsonl`, `timed.jsonl`, `catalog.jsonl` (làm cùng lúc sửa lỗi tương ứng).
+- Bộ ca đo câu có thời gian **lấy từ nguồn ngoài** để đo độ tổng quát của lỗi 02: `timed.jsonl` (35 câu) và 30 câu thử đều do người sửa tự viết nên 100% chưa chứng minh được gì ngoài các câu đó. Ứng viên: ví dụ câu tiếng Việt trong Duckling `Time/VI/` (BSD, chưa kiểm tra có file corpus không), test `tests/vi/` của Home Assistant, hoặc thành viên nhóm tự viết khoảng 20 câu mà không xem code. Ghi 2026-11-23.
 - Benchmark HomeBench, SimuHome; so ba cấu hình model; các mục đo bổ sung trong [`research.md`](research.md) mục 3.
 - Khảo sát người dùng thật.
 
@@ -114,14 +115,13 @@ Không chạy `--split holdout` trong lúc sửa; holdout chỉ chạy khi lấy
 
 | Quyết định | Ai chốt | Cần trước |
 |---|---|---|
-| Danh sách use case demo | Nhóm, thầy duyệt | ① |
 | Hạn demo / nộp | Thầy | Xếp lịch cả kế hoạch |
 | Phạm vi: mô phỏng hay thiết bị thật | Thầy | ③ |
 | Kiến trúc 8 agent, agent hoà giải, tầng thiết bị theo HA | Thầy | ③, ⑤ |
 | Danh sách từ mức độ; lưu `magnitude` dạng chuỗi hay số (lỗi 01) | Nhóm | Khi sửa lỗi 01 |
 | Giới hạn hẹn giờ, quy tắc chạy bù, cặp hành động nghịch đảo (lỗi 02 đợt 2) | Nhóm | Bộ hẹn giờ thật |
 
-Đã chốt: bước nhảy tương đối 15/30/50 ([ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md)); lỗi 02 đợt 1 chỉ chặn thực thi ngay, dùng regex; thứ tự ưu tiên 5 bước ([ADR-0008](decisions/0008-uu-tien-theo-yeu-cau-cua-thay.md)).
+Đã chốt: danh sách use case demo (thầy duyệt 2026-11-23, [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md)); bước nhảy tương đối 15/30/50 ([ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md)); lỗi 02 đợt 1 chỉ chặn thực thi ngay, dùng regex; thứ tự ưu tiên 5 bước ([ADR-0008](decisions/0008-uu-tien-theo-yeu-cau-cua-thay.md)).
 
 ## Rủi ro
 

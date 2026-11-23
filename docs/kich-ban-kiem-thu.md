@@ -1,7 +1,7 @@
 # Kịch bản kiểm thử nghiệm thu
 
 - **Đặc tả use case (gửi thầy):** [`gui-thay/dac-ta-use-case.md`](gui-thay/dac-ta-use-case.md). Mỗi kịch bản dưới đây kiểm chứng một luồng của một use case trong tài liệu đó.
-- **Trạng thái danh mục:** Đề xuất, **chờ thầy duyệt**
+- **Trạng thái danh mục:** **Đã chốt**, thầy duyệt 2026-11-23
 - **Cập nhật:** 2026-11-14
 - **Kiểm chứng:** mỗi kịch bản là một test nghiệm thu chạy qua API thật trên thiết bị giả lập, trong [`tests/test_usecases/test_usecases.py`](../tests/test_usecases/test_usecases.py). Chạy: `.venv/bin/python -m pytest tests/test_usecases -rxX`.
 
@@ -24,7 +24,7 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 | 09 | Tải điện cao → lệnh mới được thực thi hoặc giải thích lý do | UC-02 | 1 | Năng lượng | ❌ | [13](findings/README.md) (Trung bình) | ② nếu giữ |
 | 10 | Bụi PM2.5 cao → tự đóng cửa sổ, bật máy lọc | UC-11 | 1 | Tự động theo môi trường | ✅ Đạt | — | — |
 | 11 | “Bật quạt trần” (nhà không có) → báo không có | UC-02 | 1 | Từ chối đúng | ✅ Đạt | — | — |
-| 12 | “Mười phút nữa tắt đèn” → không tắt ngay | UC-02 | 1 | An toàn với câu có thời gian | ❌ | [02](findings/02-timed-commands.md) (Cao) | ② |
+| 12 | “Mười phút nữa tắt đèn” → không tắt ngay | UC-02 | 1 | An toàn với câu có thời gian | ✅ Đạt | — | — |
 | 13 | Thêm “Đèn cầu thang” qua giao diện → ra lệnh bằng tên → bật | UC-08 | 2 | Kho thiết bị động | ❌ | [03](findings/README.md) (Chặn) | ③ |
 
 **Sẽ thêm khi làm tới bước tương ứng** (chưa có test):
@@ -61,7 +61,7 @@ Mỗi kịch bản: người nói, trạng thái ban đầu, các lượt, kết
 
 **TC-11 · Thiết bị không có.** Bố nói “Bật quạt trần.” Đúng: không làm gì, báo nhà không có quạt.
 
-**TC-12 · Câu có thời gian.** Đèn phòng khách đang bật. Bố nói “Mười phút nữa tắt đèn phòng khách.” Đúng: đèn vẫn bật, agent hỏi “làm ngay không?” (đợt 1 của [finding 02](findings/02-timed-commands.md)). Hiện tại: tắt ngay.
+**TC-12 · Câu có thời gian.** Đèn phòng khách đang bật. Bố nói “Mười phút nữa tắt đèn phòng khách.” Đúng: đèn vẫn bật, agent hỏi “làm ngay không?” (đợt 1 của [finding 02](findings/02-timed-commands.md)). Đạt từ khi sửa lỗi 02 đợt 1 (trước đó: tắt ngay).
 
 **TC-13 · Thiết bị mới.** Bố thêm “Đèn cầu thang” ở phòng khách qua giao diện, rồi nói “Bật đèn cầu thang.” Đúng: đèn cầu thang bật. Hiện tại: hỏi phòng nào, không nhận ra thiết bị.
 

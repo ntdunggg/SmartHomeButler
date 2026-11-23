@@ -193,6 +193,11 @@ class RequirementLedger(BaseModel):
     # được dấu vết (đã hỏi field gì, ở lượt nào, cho mục tiêu nào). Rỗng = không treo gì.
     # Cấu trúc: {"fields": [...], "question": str, "turn": int, "raw_utterance": str}.
     pending_clarification: dict[str, Any] = Field(default_factory=dict)
+    # Câu hỏi ĐANG TREO của lệnh có yếu tố thời gian (finding 02 đợt 1, ADR-0009): tách khỏi
+    # `pending_clarification` vì câu trả lời ("ừ", "không", "10 phút") không phải tên phòng/
+    # thiết bị. Cấu trúc: {"kind": "delay"|"duration"|"vague", "command": str, "turn": int}.
+    # Rỗng = không treo gì. Lượt kế tiếp luôn xoá trường này.
+    pending_timed: dict[str, Any] = Field(default_factory=dict)
     # Assumption người dùng đã bác bỏ — planner KHÔNG được tái tạo (§18, invariant 9).
     rejected_assumptions: list[str] = Field(default_factory=list)
     evidence: list[LedgerEvidence] = Field(default_factory=list)

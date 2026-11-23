@@ -191,7 +191,6 @@ async def test_tc11_thiet_bi_khong_co(client, login):
 
 
 # --- TC-12 ------------------------------------------------------------------------
-@_blocked_by("02", "“mười phút nữa tắt đèn” tắt đèn ngay")
 async def test_tc12_lenh_co_moc_thoi_gian_khong_chay_ngay(client, login):
     bo = await login("bo")
     await _send(client, bo, "Bật đèn phòng khách.")

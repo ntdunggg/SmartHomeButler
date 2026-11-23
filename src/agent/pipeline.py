@@ -93,6 +93,9 @@ from src.nlu.context import hydrate_focus_room
 from src.nlu.exclusion_clause import split_exclusion_clause
 from src.nlu.normalizer import analyze, is_closing, is_deferral
 from src.nlu.ontology import UtteranceType
+from src.nlu.temporal import detect as detect_temporal
+from src.nlu.temporal import is_no as is_timed_no
+from src.nlu.temporal import is_yes as is_timed_yes
 from src.nlu.understanding import (
     asks_knowledge,
     mentioned_device_types,
@@ -989,7 +992,105 @@ def _rerun_goal(
     return (authored if authored is not None else u.goal), nu2, ctx2
 
 
+# ---------------------------------------------------------------------------
+# Cổng câu có yếu tố thời gian — finding 02 đợt 1, ADR-0009
+# ---------------------------------------------------------------------------
+_TIMED_NO_REPLY = "Dạ, mình không làm gì nhé."
+_TIMED_CLOCK_REPLY = "Mình chưa hẹn theo giờ được."
+_TIMED_BARE_REPLY = "Mình chưa hẹn giờ được."
+_TIMED_HOW_LONG = "Bao lâu nữa ạ?"
+
+
+def _timed_answer(reply: str) -> dict[str, Any]:
+    return {"semantic_goal": None, "final_status": "answered", "reply": reply, "route_kind": "answer"}
+
+
+def _timed_ask(deps: PipelineDeps, state: AgentState, ledger, kind: str, command: str) -> dict[str, Any]:
+    """Treo câu hỏi trong `pending_timed` và trả về nhánh hỏi lại. Không dựng goal/plan."""
+    merged = ledger.model_copy(deep=True)
+    merged.last_updated_turn = ledger.last_updated_turn + 1
+    merged.pending_timed = {"kind": kind, "command": command, "turn": merged.last_updated_turn}
+    # Câu hỏi mới thay câu hỏi cũ: "ừ" ở lượt sau chỉ được trả lời câu hỏi thời gian.
+    merged.pending_clarification = {}
+    deps.ledger_store.save(merged)
+    if kind == "vague":
+        question = _TIMED_HOW_LONG
+    else:
+        question = f"Mình chưa hẹn giờ được. Bạn muốn mình {command} ngay bây giờ không?"
+    return {
+        "semantic_goal": None,
+        "sufficiency_decision": SufficiencyDecision.CLARIFY,
+        "requires_clarification": True,
+        "clarification_question": question,
+        "clarification_reason": f"timed_{kind}",
+    }
+
+
+def _with_message(state: AgentState, text: str) -> AgentState:
+    """Chạy lại tầng cảm nhận trên câu đã bỏ cụm thời gian, giữ nguyên mọi ngữ cảnh khác."""
+    rewritten: dict[str, Any] = {**state, "user_message": text}
+    rewritten.update(_collect_runtime_context(rewritten))  # type: ignore[arg-type]
+    return rewritten  # type: ignore[return-value]
+
+
+def _timed_gate(deps: PipelineDeps, state: AgentState) -> dict[str, Any] | AgentState | None:
+    """Câu có yếu tố thời gian KHÔNG BAO GIỜ được thực thi ngay (finding 02 §4.3, đợt 1).
+
+    Trả về:
+    - ``dict`` kết quả của node (trả lời hoặc hỏi lại) — dừng ở đây;
+    - ``AgentState`` mới với câu đã bỏ cụm thời gian — xử lý tiếp như lệnh thường
+      (câu nói về quá khứ, hoặc người dùng vừa đồng ý "làm ngay");
+    - ``None`` — câu không liên quan, đi đường cũ.
+    """
+    nu = state["normalized"]
+    conv = state.get("conversation_id", "")
+    ledger = deps.ledger_store.load(conv)
+    pending = dict(ledger.pending_timed or {})
+    if pending:
+        # Lượt kế tiếp luôn tiêu thụ câu hỏi treo. Giữ nguyên số lượt để lượt này vẫn ghi
+        # ledger như thường (SqlLedgerStore lấy bản mới khi cùng lượt).
+        ledger = ledger.model_copy(deep=True)
+        ledger.pending_timed = {}
+        deps.ledger_store.save(ledger)
+        command = str(pending.get("command") or "")
+        kind = pending.get("kind")
+        if kind in ("delay", "duration") and command and is_timed_yes(nu.normalized):
+            return _with_message(state, command)
+        if is_timed_no(nu.normalized):
+            return _timed_answer(_TIMED_NO_REPLY)
+        if kind == "vague" and command:
+            answer = detect_temporal(nu.normalized, has_action_verb=False)
+            if answer is not None and answer.kind == "bare":
+                return _timed_ask(deps, state, ledger, "delay", command)
+        # Câu khác: bỏ câu hỏi treo, xử lý như lệnh mới.
+
+    if is_deferral(nu):
+        return None
+    cue = detect_temporal(nu.normalized, has_action_verb=nu.has_action_verb)
+    if cue is None:
+        return None
+    if cue.kind == "past":
+        return _with_message(state, cue.command) if cue.command else None
+    if cue.kind == "clock":
+        return _timed_answer(_TIMED_CLOCK_REPLY)
+    if cue.kind == "bare":
+        return _timed_answer(_TIMED_BARE_REPLY)
+    return _timed_ask(deps, state, ledger, cue.kind, cue.command)
+
+
 def _make_understand_node(deps: PipelineDeps):
+    def _understand_with_timed_gate(state: AgentState) -> dict[str, Any]:
+        gated = _timed_gate(deps, state)
+        if gated is None:
+            return _understand(state)
+        if "normalized" not in gated:
+            return gated  # type: ignore[return-value]
+        # Câu đã viết lại: các node sau phải thấy cùng bản phân tích với node này.
+        result = _understand(gated)  # type: ignore[arg-type]
+        result.setdefault("normalized", gated["normalized"])
+        result.setdefault("runtime_context", gated["runtime_context"])
+        return result
+
     def _understand(state: AgentState) -> dict[str, Any]:
         nu = state["normalized"]
         ctx = state["runtime_context"]
@@ -1797,7 +1898,7 @@ def _make_understand_node(deps: PipelineDeps):
             )
         return result
 
-    return _understand
+    return _understand_with_timed_gate
 
 
 def _route_after_sufficiency(state: AgentState) -> str:

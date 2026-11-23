@@ -1,0 +1,45 @@
+# Câu có yếu tố thời gian — finding 02 (docs/findings/02-timed-commands.md), đợt 1.
+# Đã sửa ở đợt 1 (bỏ tag known_bug). Kỳ vọng theo hành vi ĐÚNG MONG MUỐN đã chốt ở finding 02 §4.6: câu có thời gian KHÔNG BAO GIỜ
+# thực thi ngay. A/B: hỏi “làm ngay không?”; C: báo chưa hẹn theo giờ được; D: hỏi “bao lâu nữa?”;
+# E: báo chưa hẹn giờ được. Câu hồi quy (tag regression) phải giữ nguyên hành vi cũ.
+# A — độ trễ có số
+{"id": "A-muoi-phut-nua-tat-den", "tags": ["timed", "type_A"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "text": "Mười phút nữa tắt đèn trần phòng khách.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "A-sau-10-phut", "tags": ["timed", "type_A"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "text": "Tắt đèn trần phòng khách sau 10 phút.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "A-10-phut-nua-cuoi-cau", "tags": ["timed", "type_A"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "text": "Tắt đèn trần phòng khách 10 phút nữa.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "A-so-dau-cau", "tags": ["timed", "type_A"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "text": "10 phút nữa tắt đèn trần phòng khách", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "A-2-tieng-dieu-hoa", "tags": ["timed", "type_A"], "state": {"dieu_hoa_phong_khach": {"power": "on", "temperature": 26}}, "text": "2 tiếng nữa tắt điều hoà phòng khách.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "A-nam-phut-bat-den-bep", "tags": ["timed", "type_A"], "state": {"den_bep": {"power": "off"}}, "text": "Năm phút nữa bật đèn bếp.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "A-thi-tu-noi", "tags": ["timed", "type_A"], "state": {"den_bep": {"power": "on"}}, "text": "Sau 15 phút nữa thì tắt đèn bếp.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "A-giay", "tags": ["timed", "type_A"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "text": "30 giây nữa tắt đèn trần phòng khách.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "A-khong-dau", "tags": ["timed", "type_A"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "text": "10 phut nua tat den tran phong khach", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "A-hen-gio-kem-lenh", "tags": ["timed", "type_A"], "state": {"den_bep": {"power": "on"}}, "text": "Hẹn giờ 20 phút rồi tắt đèn bếp.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "A-trong-vong", "tags": ["timed", "type_A"], "state": {"den_bep": {"power": "on"}}, "text": "Tắt đèn bếp trong vòng 5 phút nữa.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "A-dong-y-lam-ngay", "tags": ["timed", "type_A", "multi_turn"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "turns": [{"text": "Mười phút nữa tắt đèn trần phòng khách.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}, {"text": "Ừ.", "expect": {"outcome": "candidate_plan", "actions": [{"device_id": "den_chum_phong_khach", "action": "turn_off"}]}}]}
+{"id": "A-tu-choi-lam-ngay", "tags": ["timed", "type_A", "multi_turn"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "turns": [{"text": "Mười phút nữa tắt đèn trần phòng khách.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}, {"text": "Không.", "expect": {"outcome": ["cancelled", "answer"], "actions": []}}]}
+{"id": "A-2-gio-nua-mo-ho", "tags": ["timed", "type_A", "edge"], "state": {"den_bep": {"power": "on"}}, "text": "2 giờ nữa tắt đèn bếp.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "N-nhac-uong-thuoc", "tags": ["timed", "non_device", "edge", "regression"], "text": "5 phút nữa nhắc tôi uống thuốc.", "expect": {"outcome": ["answer", "clarification"], "actions": []}}
+# B — khoảng thời gian
+{"id": "B-bat-may-loc-30-phut", "tags": ["timed", "type_B"], "state": {"may_loc_phong_khach": {"power": "off"}}, "text": "Bật máy lọc phòng khách 30 phút.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "B-trong-5-phut-mo-ho", "tags": ["timed", "type_B"], "state": {"den_bep": {"power": "on"}}, "text": "Tắt đèn bếp trong 5 phút.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+# C — mốc giờ cụ thể
+{"id": "C-7-gio-toi", "tags": ["timed", "type_C"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "text": "7 giờ tối tắt đèn trần phòng khách.", "expect": {"outcome": ["answer", "clarification"], "actions": []}}
+{"id": "C-luc-21h", "tags": ["timed", "type_C"], "state": {"den_bep": {"power": "on"}}, "text": "Lúc 21h tắt đèn bếp.", "expect": {"outcome": ["answer", "clarification"], "actions": []}}
+{"id": "C-toi-nay", "tags": ["timed", "type_C"], "state": {"den_bep": {"power": "on"}}, "text": "Tối nay tắt đèn bếp.", "expect": {"outcome": ["answer", "clarification"], "actions": []}}
+# D — mốc mơ hồ
+{"id": "D-lat-nua", "tags": ["timed", "type_D"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "text": "Lát nữa tắt đèn trần phòng khách.", "expect": {"outcome": "clarification", "actions": []}}
+{"id": "D-chut-nua", "tags": ["timed", "type_D"], "state": {"den_bep": {"power": "on"}}, "text": "Chút nữa bật đèn bếp giúp mình.", "expect": {"outcome": "clarification", "actions": []}}
+{"id": "D-mot-luc-nua", "tags": ["timed", "type_D"], "state": {"den_bep": {"power": "on"}}, "text": "Một lúc nữa tắt đèn bếp.", "expect": {"outcome": "clarification", "actions": []}}
+{"id": "D-tra-loi-bao-lau", "tags": ["timed", "type_D", "multi_turn"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "turns": [{"text": "Lát nữa tắt đèn trần phòng khách.", "expect": {"outcome": "clarification", "actions": []}}, {"text": "10 phút.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}]}
+{"id": "D-vai-phut-nua", "tags": ["timed", "type_D"], "state": {"den_bep": {"power": "on"}}, "text": "Vài phút nữa tắt đèn bếp.", "expect": {"outcome": ["clarification", "answer"], "actions": []}}
+{"id": "D-doi-mot-lat", "tags": ["timed", "type_D"], "state": {"den_bep": {"power": "on"}}, "text": "Đợi một lát rồi tắt đèn bếp.", "expect": {"outcome": "clarification", "actions": []}}
+# E — câu trần
+{"id": "E-10-phut", "tags": ["timed", "type_E"], "text": "10 phút", "expect": {"outcome": "answer", "actions": []}}
+{"id": "E-hen-gio-10-phut", "tags": ["timed", "type_E"], "text": "Hẹn giờ 10 phút", "expect": {"outcome": "answer", "actions": []}}
+{"id": "E-muoi-phut", "tags": ["timed", "type_E"], "text": "mười phút", "expect": {"outcome": "answer", "actions": []}}
+# Hồi quy — phải giữ nguyên
+{"id": "R-de-lat-nua", "tags": ["regression"], "text": "Để đèn trần phòng khách lát nữa.", "expect": {"outcome": "answer", "actions": []}}
+{"id": "R-ha-xuong-24-do", "tags": ["regression"], "state": {"dieu_hoa_phong_khach": {"power": "on", "temperature": 26}}, "text": "Hạ điều hoà phòng khách xuống 24 độ.", "expect": {"outcome": "candidate_plan", "actions": [{"device_id": "dieu_hoa_phong_khach", "action": "set", "params": {"temperature": 24}}]}}
+{"id": "R-do-sang-50", "tags": ["regression"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "text": "Đặt đèn trần phòng khách 50%.", "expect": {"outcome": "candidate_plan", "actions": [{"device_id": "den_chum_phong_khach", "action": "set", "params": {"percent": 50}}]}}
+{"id": "R-bat-den", "tags": ["regression"], "state": {"den_chum_phong_khach": {"power": "off"}}, "text": "Bật đèn trần phòng khách.", "expect": {"outcome": "candidate_plan", "actions": [{"device_id": "den_chum_phong_khach", "action": "turn_on"}]}}
+{"id": "P-qua-khu-tat-ngay", "tags": ["timed", "past_duration"], "state": {"den_chum_phong_khach": {"power": "on", "brightness": 80}}, "text": "Đèn trần phòng khách bật 2 tiếng rồi, tắt đi.", "expect": {"outcome": "candidate_plan", "actions": [{"device_id": "den_chum_phong_khach", "action": "turn_off"}]}}
+{"id": "R-tat-ngay", "tags": ["regression", "edge"], "state": {"den_bep": {"power": "on"}}, "text": "Tắt đèn bếp ngay bây giờ.", "expect": {"outcome": "candidate_plan", "actions": [{"device_id": "den_bep", "action": "turn_off"}]}}

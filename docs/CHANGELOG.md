@@ -13,15 +13,17 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 ## [Chưa phát hành]
 
 ### Thêm
-- Danh mục use case demo `docs/kich-ban-kiem-thu.md` (13 use case có test, 3 use case cho bước ③–⑤), chờ thầy duyệt. Mỗi use case là một test nghiệm thu qua API thật trong `tests/test_usecases/`; use case hỏng do lỗi đã biết được đánh dấu `xfail(strict=True)` kèm mã lỗi, tự báo khi lỗi được sửa.
+- Danh mục use case demo `docs/kich-ban-kiem-thu.md` (13 use case có test, 3 use case cho bước ③–⑤), thầy đã duyệt ngày 2026-11-23. Mỗi use case là một test nghiệm thu qua API thật trong `tests/test_usecases/`; use case hỏng do lỗi đã biết được đánh dấu `xfail(strict=True)` kèm mã lỗi, tự báo khi lỗi được sửa.
 - Bộ khung đánh giá `evals/` với giao thức khách quan được ép bằng code: tách `dev`/`holdout` tất định, holdout chỉ chạy một lần và ghi sổ, manifest ghi đủ cấu hình, chạy nhiều lần, báo cáo mọi ca sai. Lỗi hạ tầng (hết quota) không bị chấm là sai. Lệnh `make eval-smoke`. Xem [ADR-0003](decisions/0003-giao-thuc-danh-gia.md).
 - Sổ quyết định hướng đi `docs/decisions/`, lộ trình `docs/roadmap.md`, nhật ký thay đổi này, và bước kiểm tra trước commit `scripts/check_docs.py`.
 - Dataset `evals/datasets/ha_vi.jsonl` từ test tiếng Việt của Home Assistant (CC-BY-4.0, commit `b1e9b989`), sinh bằng `evals/convert_ha_vi.py` với bảng ánh xạ `ha_vi_mapping.yaml`: 253/265 câu, trong đó 48 câu là lệnh tới thiết bị nhà demo không có, giữ lại để đo việc từ chối đúng.
+- Bộ ca đo `evals/datasets/timed.jsonl` cho lỗi 02 (31 ca: loại A–E, hội thoại “Ừ / Không”, câu quá khứ, câu nhắc việc không phải lệnh thiết bị, câu hồi quy) và test đỏ `tests/test_agent_v2/test_timed_commands.py`, viết theo hành vi đúng đã chốt trong finding 02, trước khi sửa code.
 - Bộ chấm điểm: kỳ vọng không ghi `action` thì chỉ kiểm tra thiết bị; `any_of` cho câu có nhiều cách hiểu hợp lý.
 - `docs/research.md`: đưa vào repo danh mục 23 nguồn có đánh giá độ tin cậy, ma trận 22 tính năng ↔ nghiên cứu (cập nhật theo số đo mới), và danh sách số liệu tự đo được theo ba nhóm, gắn với giai đoạn trong kế hoạch. Trước đây chỉ có trong trang artifact và cuộc trò chuyện.
 - Kế hoạch thực hiện `docs/plan.md`: quy trình bảy bước từ finding tới đo sau khi sửa, bản đồ finding → bộ đo → lộ trình → ADR, sáu giai đoạn, bảng quyết định đang chờ gom từ finding 01, 02 và các ADR.
 
 ### Thay đổi
+- Chốt nơi lưu câu hỏi “làm ngay không?” của lỗi 02: **trường mới `pending_timed` trong Ledger**, không dùng chung `pending_clarification` như finding 02 ghi lúc đầu. Lý do: code đọc `pending_clarification` chỉ hiểu câu trả lời là tên phòng/thiết bị và ghép nó vào câu lệnh gốc, nên “10 phút” có thể thành “tắt đèn … 10 phút” rồi lại thành độ sáng 10%; hai loại câu hỏi dùng chung một chỗ thì ghi đè nhau; và tách riêng thì luồng hỏi phòng đang chạy đúng không phải sửa. Xem [ADR-0009](decisions/0009-truong-pending-timed.md).
 - Tài liệu use case gửi thầy viết lại theo chuẩn đặc tả use case (`docs/gui-thay/dac-ta-use-case.md` và bản Word): 6 tác nhân, 19 use case, ma trận tác nhân – use case, đặc tả từng use case (tiền điều kiện, luồng chính, luồng thay thế, ngoại lệ, hậu điều kiện), 12 quy tắc nghiệp vụ, 7 yêu cầu phi chức năng; không ghi trạng thái làm hay chưa. 13 mục trước đây gọi nhầm là “use case” thực chất là kịch bản kiểm thử, nay đổi mã thành **TC-01…13** và chuyển sang `docs/kich-ban-kiem-thu.md` (có cột use case mà mỗi kịch bản kiểm chứng); bỏ bản “Tình huống sử dụng” cũ.
 - Bỏ hết tên cũ trong tài liệu, bộ đo, file gửi thầy; thống nhất tên **SmartHomeButler** (theo commit `617bd17`). Khoá chia tập của bộ đo (chuỗi cũ có chứa tên cũ) đổi thành `smarthomebutler-eval-v1` (holdout chưa chạy lần nào nên đổi được), vì vậy tập `dev` của `ha_vi` đổi từ 174 thành 176 câu và phải đo lại.
 - Cố định hướng đi trong `CLAUDE.md` (và `AGENTS.md` cho các công cụ AI khác) theo [ADR-0008](decisions/0008-uu-tien-theo-yeu-cau-cua-thay.md): làm đủ 4 yêu cầu của thầy theo 5 bước; chỉ sửa ngay lỗi an toàn hoặc lỗi chặn use case. `plan.md` và `roadmap.md` viết lại gọn theo 5 bước, các việc khác vào mục *Để sau*.
@@ -30,10 +32,15 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - Cấu hình LLM chuyển sang Gemini qua endpoint tương thích OpenAI (`gemini-3.5-flash`, mức suy luận `low`, embedding `gemini-embedding-001` 1024 chiều). Lý do: key OpenAI cũ bị từ chối (401). Mức `medium` làm một lần gọi mất khoảng 29 giây, mức `low` khoảng 3 giây. Xem [ADR-0005](decisions/0005-mo-hinh-ngon-ngu.md).
 
 ### Sửa lỗi
+- Lỗi 14 (mức Cao): bản sửa lỗi 02 còn để lọt câu thời gian mơ hồ và theo ngày, thiết bị chạy ngay: “một lúc nữa”, “tí xíu nữa”, “đợi một lát rồi”, “vài / mấy / ít / dăm phút nữa”, “tối nay”, “sáng mai”, “ngày mai”. Mở rộng regex trong `src/nlu/temporal.py`; “mai” trơn chỉ nhận ở đầu câu (có thể là tên người), không nhận “mấy giờ” (câu hỏi giờ). Tìm ra khi thử 30 câu mới ngoài bộ đo.
+- **Lỗi 02 đợt 1: câu có yếu tố thời gian không còn bị thực thi ngay.** Module mới `src/nlu/temporal.py` nhận diện bằng regex (có dấu, không dấu, số viết bằng chữ, giây/phút/tiếng/giờ) và phân loại độ trễ, khoảng thời gian, mốc giờ, mốc mơ hồ, câu trần, câu nói về quá khứ. Cổng ở đầu node understand, không gọi LLM: độ trễ và khoảng thời gian → hỏi “Bạn muốn mình … ngay bây giờ không?”, “ừ” mới chạy, “không” thì thôi; mốc giờ → “Mình chưa hẹn theo giờ được.”; “lát nữa” → hỏi “Bao lâu nữa ạ?”; “10 phút” → “Mình chưa hẹn giờ được.”; câu quá khứ (“bật 2 tiếng rồi, tắt đi”) bỏ cụm thời gian rồi xử lý lệnh bình thường. Số đi kèm đơn vị thời gian không còn thành độ sáng. Không nhận nhầm “tăng chút nữa” (mức độ) hay “để lát nữa” (gọi lại việc đã hoãn). TC-12 đạt, bỏ `xfail`.
 - Embedding với Gemini âm thầm rơi về hashing: endpoint bỏ trường `index` khi bằng 0, SDK đọc ra `None`. Giờ dùng vị trí trong danh sách khi thiếu `index` (`src/agent/memory/embeddings.py`).
 - `docs/architecture.md` ghi sai rằng luồng duyệt dùng LangGraph `interrupt()`. Thực tế yêu cầu duyệt lưu trong DB và được kiểm tra lại toàn bộ trước khi thực thi.
 
 ### Đo lường
+- **Lỗi 14: bộ `timed` tập `dev` (23/35 ca) 91.3% → 100%**, chỉ luật, 3 lần (`evals/results/20261123T033005Z_timed_dev_rules/` → `20261123T033222Z_timed_dev_rules/`); `ha_vi` dev giữ 70.5% (`20261123T033225Z_ha_vi_dev_rules/`). 30 câu thử mới do người sửa tự viết (không phải bộ đo chính thức): 27/30 → 28/30; còn sai lỗi 15 và một ý của lỗi 16. Lưu ý: bộ `timed` và 30 câu này đều do chính người sửa viết nên chưa đo được độ tổng quát thật.
+- **Sau khi sửa lỗi 02 đợt 1, chỉ luật, 3 lần, tập `dev`:** `timed` **100%** (21/21, trước 19.0%); `ha_vi` **70.5%** (trước 67.6%): 5 câu hẹn giờ trần của HA (`HassStartTimer`) chuyển từ sai sang đúng, không câu nào từ đúng thành sai. Use case demo 8/13 (thêm TC-12). Chưa chạy holdout. Kết quả: `evals/results/20261123T032100Z_timed_dev_rules/`, `evals/results/20261123T032032Z_ha_vi_dev_rules/`.
+- **Số nền lỗi 02 trước khi sửa, bộ `timed` tập `dev` (21/31 ca), chỉ luật, 3 lần: 19.0%** (4/21). Chỉ các câu hồi quy đúng (100%); mọi ca có thời gian loại A–E, hội thoại “Ừ / Không” và câu quá khứ đều sai (0%). Commit `b11a5e5` cộng bộ ca đo chưa commit. Kết quả: `evals/results/20261117T100351Z_timed_dev_rules/`.
 - **Đo lại `ha_vi` sau khi đổi khoá chia tập: 67.6%** trên tập `dev` mới (176 câu), chỉ luật, 3 lần. Theo nhóm: điều khiển thiết bị 69%, câu hỏi 89%, thiếu phòng hỏi lại đúng 83%, lệnh không hợp lệ 47%, hẹn giờ 33%. Số 68.4% (174 câu) bên dưới đo trên tập cũ, không so trực tiếp được. Lượt Gemini dở dang (72/174) bỏ, chạy lại từ đầu khi có quota. Kết quả: `evals/results/20261117T092459Z_ha_vi_dev_rules/`.
 - **Use case demo: 7/13 đạt** (8 test đạt; TC-01 có 2 test — bản ghi trước đếm nhầm thành 8/13) qua API thật (chế độ không LLM). Hỏng: TC-02 (lỗi 11), TC-04 (lỗi 01), TC-07 (lỗi 12), TC-09 (lỗi 13), TC-12 (lỗi 02), TC-13 (lỗi 03).
 - Bộ `smoke` (7 ca, chỉ để kiểm tra khung đo): 6/7 ở cả chế độ chỉ luật và Gemini; 20% lượt hội thoại có gọi LLM.
@@ -42,7 +49,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 
 ### Lỗi đã biết
 - Câu tương đối mất mức độ: “giảm một chút” và “giảm nhiều” đều ra ±10. Chi tiết: [findings/01](findings/01-relative-magnitude.md).
-- Lệnh có mốc tương lai bị thực thi ngay: “mười phút nữa tắt đèn” tắt đèn luôn. Chi tiết: [findings/02](findings/02-timed-commands.md).
+- Chưa có bộ hẹn giờ thật: câu có thời gian chỉ được hỏi lại hoặc báo chưa hỗ trợ (lỗi 02 đợt 2). Chi tiết: [findings/02](findings/02-timed-commands.md).
 - Agent không nhận thiết bị thêm qua giao diện: 13 file vẫn đọc danh sách thiết bị cố định `DEVICE_SPECS`.
 - **“tắt tất cả đèn trong bếp” tắt đèn cả nhà**, “bật tất cả đèn ở đây” bật cả nhà (phát hiện bằng `ha_vi`).
 - Lệnh tới thiết bị không có trong nhà (van, quạt, cửa garage) bị hỏi lại phòng thay vì báo không có.
@@ -53,6 +60,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - **“Nóng quá” khi người nói đang ở phòng ngủ bố mẹ lại chỉnh điều hoà phòng khách** (lỗi 11, mức Cao).
 - Không phát hiện xung đột sở thích nhiệt độ giữa bố và mẹ cùng phòng (lỗi 12).
 - Khi tải điện cao, lệnh mới bị bỏ im lặng “chưa có hành động cụ thể nào” (lỗi 13).
+“Hạ điều hoà thêm 2 độ” không ra hành động (lỗi 15); câu hỏi “làm ngay không?” còn giữ từ thừa và vài cách nói đồng ý / quá khứ chưa nhận (lỗi 16).
 - Mã lỗi đầy đủ, mức và quyết định: [sổ lỗi](findings/README.md).
 - “Mình sắp đi ngủ rồi” hỏi lại “Phòng khách hay Phòng bếp” thay vì phòng ngủ (quan sát khi chạy Gemini, chưa điều tra).
 
