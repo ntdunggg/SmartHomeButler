@@ -21,7 +21,7 @@ _NOW = datetime(2026, 8, 28, 20, 0, tzinfo=UTC)
 _TEMPERATURE_CUE = Pattern(r"\b(nóng|nong|lạnh|lanh|mát|mat|ấm hơn|am hon)\b")
 
 
-def _plan(message: str, conversation_id: str):
+def _plan(message: str, conversation_id: str, live_device_states: dict | None = None):
     model = FakeReasoningModel()
     result = reason(
         message=message,
@@ -31,6 +31,7 @@ def _plan(message: str, conversation_id: str):
         now=_NOW,
         deps=PipelineDeps(model_client=model),
         model_client=model,
+        live_device_states=live_device_states,
     )
     plan = result.candidate_plan
     return [
@@ -79,7 +80,9 @@ def test_cool_light_moves_colour_temperature_the_other_way():
 
 
 def test_room_warmth_without_a_lighting_noun_still_targets_the_air_conditioner():
-    actions = _plan("Phòng ngủ bố mẹ lạnh quá.", "room-warmth")
+    # Điều hoà đang BẬT: điều hoà đang tắt thì "lạnh quá" không bật nó (lỗi 17).
+    actions = _plan("Phòng ngủ bố mẹ lạnh quá.", "room-warmth",
+                    {"dieu_hoa_phong_bo_me": {"power": "on", "temperature": 22}})
 
     assert actions
     assert {capability for _d, capability, _a, _p in actions} == {"temperature"}

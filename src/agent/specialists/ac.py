@@ -14,6 +14,9 @@ from src.agent.schemas import DeviceProposal, ProposalAction, RuntimeContext
 from src.agent.specialists.base import Specialist, _clamp_capability
 from src.domain.enums import Capability, DeviceType
 
+_HOT = ("hot", "warm", "nóng", "oi")
+_COLD = ("cold", "lạnh", "rét")
+
 
 class ACAgent(Specialist):
     agent_name = "ac"
@@ -77,9 +80,18 @@ class ACAgent(Specialist):
                 evidence=[f"hvac_mode={mode}"],
             )
 
+        wants_warmer = (
+            subgoal.target_state.get("temperature") is None
+            and not (subgoal.direction == "decrease" or subgoal.perceived_state in _HOT)
+            and (subgoal.direction == "increase" or subgoal.perceived_state in _COLD)
+        )
         for d in devices:
             current = float(d.state.get("temperature", 24) or 24)
             is_on = str(d.state.get("power", "off")).lower() == "on"
+            # Lỗi 17: người đang lạnh không muốn bật máy lạnh. Điều hoà đang tắt thì để nguyên
+            # (máy sưởi đang tắt vẫn được bật). Bật chế độ sưởi là quyết định riêng, chưa làm.
+            if wants_warmer and not is_on and d.device_type == DeviceType.AIR_CONDITIONER:
+                continue
             mem_target = memory_target(profile, d.device_id, "preferred_temperature")
 
             # 1. Explicit target wins absolutely
@@ -87,7 +99,7 @@ class ACAgent(Specialist):
                 target = float(subgoal.target_state["temperature"])
 
             # 2. Directional constraint: DECREASE ("làm mát", "hạ nhiệt", "nóng quá")
-            elif subgoal.direction == "decrease" or subgoal.perceived_state in ("hot", "warm", "nóng", "oi"):
+            elif subgoal.direction == "decrease" or subgoal.perceived_state in _HOT:
                 pref_dec = (
                     self._preferred_temperature(preference, constraint=lambda t: t < current)
                     if is_on
@@ -103,7 +115,7 @@ class ACAgent(Specialist):
                     target = _clamp_capability(current - 2, Capability.TEMPERATURE, d.device_type)
 
             # 3. Directional constraint: INCREASE ("sưởi ấm", "tăng nhiệt", "lạnh quá")
-            elif subgoal.direction == "increase" or subgoal.perceived_state in ("cold", "lạnh", "rét"):
+            elif subgoal.direction == "increase" or subgoal.perceived_state in _COLD:
                 pref_inc = (
                     self._preferred_temperature(preference, constraint=lambda t: t > current)
                     if is_on
@@ -143,6 +155,9 @@ class ACAgent(Specialist):
             watts = self._power_of(d, ends_on=True)
             if watts is not None:
                 total_power += watts
+
+        if not actions:
+            return None
 
         rl_evidence = []
         if rl_used_target is not None and preference and "temperature" in preference:

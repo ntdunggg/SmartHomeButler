@@ -3,7 +3,7 @@
 - **Ngày ghi nhận:** 2026-11-24
 - **Commit kiểm tra:** `4897977` (nhánh `fix/11-speaker-location`, cắt từ `fix/02-timed-commands`)
 - **Mức:** Cao
-- **Trạng thái:** Đã sửa (nhánh `fix/11-speaker-location`, chưa commit)
+- **Trạng thái:** Đã sửa (commit `ab1a606`)
 - **Script tái hiện:** test nghiệm thu `test_tc02_cau_mo_ho_theo_vi_tri` trong `tests/test_usecases/test_usecases.py` (chạy với `--runxfail`)
 
 ---

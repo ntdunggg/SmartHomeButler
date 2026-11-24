@@ -25,6 +25,30 @@ _ENVIRONMENT_CAPABILITIES = frozenset(
 )
 
 
+# Cảm biến chung (không gắn phòng) của nhà mẫu là cảm biến NGOÀI TRỜI. Ánh nắng ngoài trời
+# vẫn ảnh hưởng trong phòng, nhưng nhiệt độ ngoài trời không phải nhiệt độ phòng (lỗi 17).
+_ROOM_SCOPED_ONLY = frozenset({"temperature"})
+
+_HOT_PERCEPTIONS = frozenset({"hot", "warm", "nóng", "oi"})
+_COLD_PERCEPTIONS = frozenset({"cold", "lạnh", "rét"})
+
+
+def _stated_temperature_direction(goal: SemanticGoal) -> str | None:
+    """Chiều nhiệt độ người dùng ĐÃ nói ("nóng", "lạnh", "tăng/giảm nhiệt độ"), nếu có."""
+    for outcome in goal.desired_outcomes:
+        token = str((outcome.relative_change or {}).get("temperature") or "")
+        if token.startswith("increase"):
+            return "increase"
+        if token.startswith("decrease"):
+            return "decrease"
+        perceived = (outcome.perceived_state or "").lower()
+        if perceived in _HOT_PERCEPTIONS:
+            return "decrease"
+        if perceived in _COLD_PERCEPTIONS:
+            return "increase"
+    return None
+
+
 def _fresh(readings: Iterable[SensorReading], sensor_type: str, room: str | None) -> SensorReading | None:
     candidates = [
         reading
@@ -40,6 +64,8 @@ def _fresh(readings: Iterable[SensorReading], sensor_type: str, room: str | None
         scoped = [reading for reading in candidates if reading.room == room]
         if scoped:
             return scoped[0]
+    if sensor_type in _ROOM_SCOPED_ONLY:
+        return None
     global_readings = [reading for reading in candidates if not reading.room]
     return (global_readings or candidates)[0]
 
@@ -166,6 +192,11 @@ def repair_environment_goal(
         sensor_types.add("pm25")
     if "hvac_mode" in capabilities:
         sensor_types.add("humidity")
+
+    # Ý người dùng thắng cảm biến (lỗi 17): câu đã nói rõ chiều nhiệt độ thì cảm biến không
+    # được đảo chiều. Cảm biến chỉ quyết chiều khi câu không nói ("nhiệt độ không dễ chịu").
+    if _stated_temperature_direction(goal) is not None:
+        sensor_types.discard("temperature")
 
     # One utterance should be repaired from one most-relevant observed dimension.
     # Named dimensions win; stable order only breaks ties in multi-sensor requests.

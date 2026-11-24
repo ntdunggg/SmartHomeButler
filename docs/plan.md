@@ -60,7 +60,7 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
 - [x] **Lỗi 02** (Cao), đợt 1 (xong 2026-11-23, nhánh `fix/02-timed-commands`; `timed` dev 19.0% → 100%, `ha_vi` dev 67.6% → 70.5%, TC-12 đạt; nơi treo câu hỏi theo [ADR-0009](decisions/0009-truong-pending-timed.md)): chặn thực thi ngay câu có yếu tố thời gian; tách số đi kèm `phút / tiếng / giây` trước khi bắt tham số thiết bị; hỏi “làm ngay không?”. Regex, không hassil. Chi tiết: [finding 02](findings/02-timed-commands.md).
 - [x] **Lỗi 11** (Cao, TC-02; xong 2026-11-24, nhánh `fix/11-speaker-location`): vị trí người nói (loa/mic, BLE) thắng cảm biến hiện diện ở phòng khác; pipeline không đoán phòng khi vị trí mâu thuẫn. TC-02 đạt, kịch bản 8/13 → 9/13. Chi tiết: [finding 11](findings/11-speaker-location.md).
-- [ ] **Lỗi 17** (Cao): “lạnh quá” khi điều hoà đang tắt lại bật điều hoà làm mát. Viết file finding trước khi sửa.
+- [x] **Lỗi 17** (Cao; xong 2026-11-24, nhánh `fix/17-cold-turns-on-cooling`): “lạnh quá” không còn bật điều hoà làm mát hay hạ nhiệt độ; ý người dùng thắng cảm biến, không dùng cảm biến ngoài trời làm nhiệt độ phòng. Chi tiết: [finding 17](findings/17-cold-turns-on-cooling.md).
 - [ ] **Lỗi 01** (Chặn, TC-04): sửa theo [ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md) và [finding 01](findings/01-relative-magnitude.md).
 - [ ] **Lỗi 05** (Cao): “tất cả … trong <phòng>” phải giới hạn trong phòng đó; “ở đây” khi không biết vị trí người nói thì hỏi lại. Viết file finding trước khi sửa.
 - [ ] Các lỗi được đổi thành **Chặn** ở bước ①.

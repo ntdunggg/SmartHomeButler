@@ -22,10 +22,6 @@ def _light_sub():
     return Subgoal(dimension="illumination", direction="increase", room="Phòng khách")
 
 
-def _ac_sub():
-    return Subgoal(dimension="temperature", direction="increase", room="Phòng khách")
-
-
 def _brightness_target(prop):
     a = next(a for a in prop.actions if a.device_id == "den_chum_phong_khach")
     return a.target["brightness"]
@@ -46,7 +42,9 @@ def test_lighting_uses_profile_prior_when_no_rl():
 
 
 def test_ac_uses_profile_prior_when_no_rl():
-    prop = ACAgent().propose(_ac_sub(), _ctx(), profile=_PROFILE_AC)
+    # Không nêu chiều: điều hoà mẫu đang tắt, còn "tăng nhiệt" không được bật điều hoà (lỗi 17).
+    sub = Subgoal(dimension="temperature", direction=None, room="Phòng khách")
+    prop = ACAgent().propose(sub, _ctx(), profile=_PROFILE_AC)
     a = next(a for a in prop.actions if a.device_id == "dieu_hoa_phong_khach")
     assert a.target["temperature"] == 22
     assert any("memory:preferred_temperature=22" in e for e in prop.evidence)
