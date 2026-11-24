@@ -32,12 +32,14 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - Cấu hình LLM chuyển sang Gemini qua endpoint tương thích OpenAI (`gemini-3.5-flash`, mức suy luận `low`, embedding `gemini-embedding-001` 1024 chiều). Lý do: key OpenAI cũ bị từ chối (401). Mức `medium` làm một lần gọi mất khoảng 29 giây, mức `low` khoảng 3 giây. Xem [ADR-0005](decisions/0005-mo-hinh-ngon-ngu.md).
 
 ### Sửa lỗi
+- **Lỗi 11 (mức Cao, TC-02): “nóng quá” ở phòng bố mẹ không còn chỉnh điều hoà phòng khách.** Location Resolver từng coi cảm biến hiện diện ở phòng khác (người khác) là mâu thuẫn với vị trí loa/mic của người nói và bỏ vị trí đó; pipeline rồi lấy phòng duy nhất có người làm mặc định. Nay nguồn gắn danh tính (loa/mic, BLE) thắng hiện diện ở phòng khác; chỉ khi hai nguồn gắn danh tính chỉ về hai phòng mới là mâu thuẫn, và lúc đó pipeline hỏi lại thay vì đoán. Chi tiết: [findings/11](findings/11-speaker-location.md).
 - Lỗi 14 (mức Cao): bản sửa lỗi 02 còn để lọt câu thời gian mơ hồ và theo ngày, thiết bị chạy ngay: “một lúc nữa”, “tí xíu nữa”, “đợi một lát rồi”, “vài / mấy / ít / dăm phút nữa”, “tối nay”, “sáng mai”, “ngày mai”. Mở rộng regex trong `src/nlu/temporal.py`; “mai” trơn chỉ nhận ở đầu câu (có thể là tên người), không nhận “mấy giờ” (câu hỏi giờ). Tìm ra khi thử 30 câu mới ngoài bộ đo.
 - **Lỗi 02 đợt 1: câu có yếu tố thời gian không còn bị thực thi ngay.** Module mới `src/nlu/temporal.py` nhận diện bằng regex (có dấu, không dấu, số viết bằng chữ, giây/phút/tiếng/giờ) và phân loại độ trễ, khoảng thời gian, mốc giờ, mốc mơ hồ, câu trần, câu nói về quá khứ. Cổng ở đầu node understand, không gọi LLM: độ trễ và khoảng thời gian → hỏi “Bạn muốn mình … ngay bây giờ không?”, “ừ” mới chạy, “không” thì thôi; mốc giờ → “Mình chưa hẹn theo giờ được.”; “lát nữa” → hỏi “Bao lâu nữa ạ?”; “10 phút” → “Mình chưa hẹn giờ được.”; câu quá khứ (“bật 2 tiếng rồi, tắt đi”) bỏ cụm thời gian rồi xử lý lệnh bình thường. Số đi kèm đơn vị thời gian không còn thành độ sáng. Không nhận nhầm “tăng chút nữa” (mức độ) hay “để lát nữa” (gọi lại việc đã hoãn). TC-12 đạt, bỏ `xfail`.
 - Embedding với Gemini âm thầm rơi về hashing: endpoint bỏ trường `index` khi bằng 0, SDK đọc ra `None`. Giờ dùng vị trí trong danh sách khi thiếu `index` (`src/agent/memory/embeddings.py`).
 - `docs/architecture.md` ghi sai rằng luồng duyệt dùng LangGraph `interrupt()`. Thực tế yêu cầu duyệt lưu trong DB và được kiểm tra lại toàn bộ trước khi thực thi.
 
 ### Đo lường
+- **Sau khi sửa lỗi 11: kịch bản demo 9/13 đạt** (trước 8/13; TC-02 đạt), qua API thật, chế độ không LLM. `ha_vi` dev giữ 70.5% (`evals/results/20261124T020039Z_ha_vi_dev_rules/`); bộ đo không đi qua Location Resolver nên không đo được lỗi này.
 - **Lỗi 14: bộ `timed` tập `dev` (23/35 ca) 91.3% → 100%**, chỉ luật, 3 lần (`evals/results/20261123T033005Z_timed_dev_rules/` → `20261123T033222Z_timed_dev_rules/`); `ha_vi` dev giữ 70.5% (`20261123T033225Z_ha_vi_dev_rules/`). 30 câu thử mới do người sửa tự viết (không phải bộ đo chính thức): 27/30 → 28/30; còn sai lỗi 15 và một ý của lỗi 16. Lưu ý: bộ `timed` và 30 câu này đều do chính người sửa viết nên chưa đo được độ tổng quát thật.
 - **Sau khi sửa lỗi 02 đợt 1, chỉ luật, 3 lần, tập `dev`:** `timed` **100%** (21/21, trước 19.0%); `ha_vi` **70.5%** (trước 67.6%): 5 câu hẹn giờ trần của HA (`HassStartTimer`) chuyển từ sai sang đúng, không câu nào từ đúng thành sai. Use case demo 8/13 (thêm TC-12). Chưa chạy holdout. Kết quả: `evals/results/20261123T032100Z_timed_dev_rules/`, `evals/results/20261123T032032Z_ha_vi_dev_rules/`.
 - **Số nền lỗi 02 trước khi sửa, bộ `timed` tập `dev` (21/31 ca), chỉ luật, 3 lần: 19.0%** (4/21). Chỉ các câu hồi quy đúng (100%); mọi ca có thời gian loại A–E, hội thoại “Ừ / Không” và câu quá khứ đều sai (0%). Commit `b11a5e5` cộng bộ ca đo chưa commit. Kết quả: `evals/results/20261117T100351Z_timed_dev_rules/`.
@@ -57,10 +59,10 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - Câu hỏi ngày giờ, “ai đang ở nhà”, “bỏ qua”, “bắt đầu robot hút bụi” bị hiểu thành lệnh thiếu phòng.
 - “Nhiệt độ phòng khách bao nhiêu” trả nhiệt độ ngoài trời (lỗi 09).
 - Lệnh media và robot đã nêu thiết bị vẫn bị hỏi lại phòng: “tạm dừng TV phòng khách”, “robot hút bụi về đế sạc” (lỗi 10).
-- **“Nóng quá” khi người nói đang ở phòng ngủ bố mẹ lại chỉnh điều hoà phòng khách** (lỗi 11, mức Cao).
 - Không phát hiện xung đột sở thích nhiệt độ giữa bố và mẹ cùng phòng (lỗi 12).
 - Khi tải điện cao, lệnh mới bị bỏ im lặng “chưa có hành động cụ thể nào” (lỗi 13).
 “Hạ điều hoà thêm 2 độ” không ra hành động (lỗi 15); câu hỏi “làm ngay không?” còn giữ từ thừa và vài cách nói đồng ý / quá khứ chưa nhận (lỗi 16).
+- **“Lạnh quá” khi điều hoà đang tắt lại bật điều hoà làm mát 24°C** (lỗi 17, mức Cao); “bật điều hoà” khi đã biết vị trí người nói vẫn hỏi lại phòng (lỗi 18).
 - Mã lỗi đầy đủ, mức và quyết định: [sổ lỗi](findings/README.md).
 - “Mình sắp đi ngủ rồi” hỏi lại “Phòng khách hay Phòng bếp” thay vì phòng ngủ (quan sát khi chạy Gemini, chưa điều tra).
 

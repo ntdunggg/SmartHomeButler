@@ -311,7 +311,8 @@ async def _run_command_serialized(
         session=session,
         now=datetime.now(UTC),
         speaker_location=estimate.room,
-        speaker_location_source=estimate.source,
+        # "conflict": nguồn gắn danh tính mâu thuẫn → pipeline hỏi lại, không đoán phòng (lỗi 11).
+        speaker_location_source=estimate.source or ("conflict" if estimate.conflict else ""),
         speaker_location_confidence=estimate.confidence,
         speaker_home_room=speaker_rooms.home_room,
         speaker_private_room=speaker_rooms.private_room,

@@ -16,7 +16,7 @@ Trạng thái: ✅ xong · 🔄 đang làm · ⏳ chưa bắt đầu.
 | Bước | Việc | Yêu cầu | Trạng thái | Liên quan |
 |---|---|---|---|---|
 | Nền | Kết nối LLM, bộ khung đo, số nền `ha_vi` 67.6% (chỉ luật) | 3 | ✅ | [0003](decisions/0003-giao-thuc-danh-gia.md), [0005](decisions/0005-mo-hinh-ngon-ngu.md) |
-| ① | Chốt use case demo, thầy duyệt, viết thành test nghiệm thu | 1 | ✅ 13 use case + test nghiệm thu, thầy đã duyệt 2026-11-23; 8/13 đạt ([kich-ban-kiem-thu.md](kich-ban-kiem-thu.md)) | [0008](decisions/0008-uu-tien-theo-yeu-cau-cua-thay.md) |
+| ① | Chốt use case demo, thầy duyệt, viết thành test nghiệm thu | 1 | ✅ 13 use case + test nghiệm thu, thầy đã duyệt 2026-11-23; 9/13 đạt ([kich-ban-kiem-thu.md](kich-ban-kiem-thu.md)) | [0008](decisions/0008-uu-tien-theo-yeu-cau-cua-thay.md) |
 | ② | Sửa lỗi an toàn (02, 05, 11) và lỗi chặn use case (01) | 1 | ⏳ (02 đợt 1 xong) | [sổ lỗi](findings/README.md), [0007](decisions/0007-buoc-nhay-tuong-doi.md) |
 | ③ | Kho thiết bị đọc từ DB (lỗi 03); giả lập qua MQTT; màn hình luồng | 2 | ⏳ | [0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md) |
 | ④ | Tab thống kê độ chính xác (offline + online) | 3 | ⏳ | [0003](decisions/0003-giao-thuc-danh-gia.md) |
@@ -28,7 +28,7 @@ Lập ngày 17/11/2026 khi **chưa biết hạn nộp**; chỉnh lại khi thầ
 
 | Bước | Thời gian | Kết quả dự kiến |
 |---|---|---|
-| ① | Xong, thầy đã duyệt (2026-11-23) | 16 tình huống, 8/13 đạt |
+| ① | Xong, thầy đã duyệt (2026-11-23) | 16 tình huống, 9/13 đạt |
 | ② | 18/11 – 29/11 | 10/13 đạt |
 | ③ | 30/11 – 13/12 | Yêu cầu 2; 11/13 đạt |
 | ④ | 14/12 – 20/12 | Yêu cầu 3 |

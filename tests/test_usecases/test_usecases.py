@@ -47,7 +47,6 @@ async def test_tc01_lenh_ro_rang(client, login, message):
 
 
 # --- TC-02 ------------------------------------------------------------------------
-@_blocked_by("11", "“nóng quá” ở phòng bố mẹ lại chỉnh điều hoà phòng khách")
 async def test_tc02_cau_mo_ho_theo_vi_tri(client, login):
     bo = await login("bo")
     before_living = await _state(client, bo, "dieu_hoa_phong_khach")

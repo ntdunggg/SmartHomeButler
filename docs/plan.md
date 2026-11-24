@@ -30,7 +30,7 @@ Khi xong một việc: đánh dấu ở đây, cập nhật `roadmap.md`, ghi `C
 Bước quan trọng nhất: nó định nghĩa “chạy đúng” và quyết định lỗi nào là *Chặn*.
 
 - [x] Chọn use case: 13 use case có test + 3 use case cho bước ③–⑤ → [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md).
-- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 8/13 đạt**; 5 cái hỏng do lỗi 01, 03, 11, 12, 13 (đánh dấu `xfail(strict=True)`).
+- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 9/13 đạt**; 4 cái hỏng do lỗi 01, 03, 12, 13 (đánh dấu `xfail(strict=True)`).
 - [x] Rà sổ lỗi: lỗi 01 lên **Chặn** (TC-04); ghi thêm lỗi 11 (Cao), 12 (Chặn, bước ⑤), 13.
 - [x] **Thầy đã duyệt danh sách** (2026-11-23, tài liệu `docs/gui-thay/dac-ta-use-case.md`).
 - [ ] Bộ câu biến thể cho từng use case (`evals/datasets/usecases.jsonl`, 5–10 cách nói) để tính độ chính xác theo use case — làm cùng bước ④.
@@ -56,8 +56,11 @@ Danh sách gợi ý ban đầu (đã chốt thành [`kich-ban-kiem-thu.md`](kich
 
 Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
+**Phạm vi chốt 2026-11-24:** bước ② chỉ gồm lỗi 02/14 (đã xong), 11, 17, 01, 05. Xong bốn lỗi này thì sang bước ③, kể cả khi trong lúc sửa thấy thêm lỗi mức Trung bình hoặc Thấp (những lỗi đó chỉ ghi sổ). Không dò lỗi chủ động ngoài các câu của kịch bản demo; lỗi Cao mới thấy thì ghi sổ và nhóm quyết có đưa vào bước ② hay không. Dự kiến sau bước ②: khoảng 10/13 kịch bản đạt.
+
 - [x] **Lỗi 02** (Cao), đợt 1 (xong 2026-11-23, nhánh `fix/02-timed-commands`; `timed` dev 19.0% → 100%, `ha_vi` dev 67.6% → 70.5%, TC-12 đạt; nơi treo câu hỏi theo [ADR-0009](decisions/0009-truong-pending-timed.md)): chặn thực thi ngay câu có yếu tố thời gian; tách số đi kèm `phút / tiếng / giây` trước khi bắt tham số thiết bị; hỏi “làm ngay không?”. Regex, không hassil. Chi tiết: [finding 02](findings/02-timed-commands.md).
-- [ ] **Lỗi 11** (Cao, TC-02): “nóng quá” với `speaker_location` phòng bố mẹ lại chỉnh điều hoà phòng khách. Viết file finding trước khi sửa.
+- [x] **Lỗi 11** (Cao, TC-02; xong 2026-11-24, nhánh `fix/11-speaker-location`): vị trí người nói (loa/mic, BLE) thắng cảm biến hiện diện ở phòng khác; pipeline không đoán phòng khi vị trí mâu thuẫn. TC-02 đạt, kịch bản 8/13 → 9/13. Chi tiết: [finding 11](findings/11-speaker-location.md).
+- [ ] **Lỗi 17** (Cao): “lạnh quá” khi điều hoà đang tắt lại bật điều hoà làm mát. Viết file finding trước khi sửa.
 - [ ] **Lỗi 01** (Chặn, TC-04): sửa theo [ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md) và [finding 01](findings/01-relative-magnitude.md).
 - [ ] **Lỗi 05** (Cao): “tất cả … trong <phòng>” phải giới hạn trong phòng đó; “ở đây” khi không biết vị trí người nói thì hỏi lại. Viết file finding trước khi sửa.
 - [ ] Các lỗi được đổi thành **Chặn** ở bước ①.
@@ -91,6 +94,7 @@ Ghi lại để không mất, chỉ làm khi 5 bước trên xong hoặc khi m�
 - Bộ hẹn giờ thật (đợt 2 của lỗi 02, cần ADR riêng) và trigger do người dùng đặt.
 - Bộ nhớ dài hạn lưu DB.
 - Dataset `relative.jsonl`, `timed.jsonl`, `catalog.jsonl` (làm cùng lúc sửa lỗi tương ứng).
+- Bộ đo `evals/` chưa có trường `speaker_location` và gọi `reason()` trực tiếp, không qua Location Resolver, nên không đo được lỗi vị trí như lỗi 11. Ghi 2026-11-24.
 - Bộ ca đo câu có thời gian **lấy từ nguồn ngoài** để đo độ tổng quát của lỗi 02: `timed.jsonl` (35 câu) và 30 câu thử đều do người sửa tự viết nên 100% chưa chứng minh được gì ngoài các câu đó. Ứng viên: ví dụ câu tiếng Việt trong Duckling `Time/VI/` (BSD, chưa kiểm tra có file corpus không), test `tests/vi/` của Home Assistant, hoặc thành viên nhóm tự viết khoảng 20 câu mà không xem code. Ghi 2026-11-23.
 - Benchmark HomeBench, SimuHome; so ba cấu hình model; các mục đo bổ sung trong [`research.md`](research.md) mục 3.
 - Khảo sát người dùng thật.

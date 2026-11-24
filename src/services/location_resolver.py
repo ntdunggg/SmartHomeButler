@@ -24,6 +24,11 @@ WEIGHT_BLE = 0.65  # dành sẵn cho nguồn BLE cắm sau
 # Ngưỡng tin cậy tối thiểu để DÙNG vị trí mà không hỏi lại.
 DEFAULT_CONFIDENCE_THRESHOLD = 0.6
 
+# Nguồn GẮN VỚI NGƯỜI NÓI (loa/mic nghe thấy chính câu này, BLE của chính máy họ). Cảm biến
+# hiện diện thì ẩn danh: chỉ biết phòng có người, không biết là ai (lỗi 11,
+# docs/findings/11-speaker-location.md). Khớp với nguồn tin cậy trong goal_author.
+IDENTITY_BOUND_SOURCES = frozenset({"capture_device", "ble"})
+
 
 @dataclass(frozen=True, slots=True)
 class LocationSignal:
@@ -45,6 +50,9 @@ class LocationEstimate:
     evidence: list[str] = field(default_factory=list)
     # Các phòng ứng viên đã xếp hạng (room, score) — dùng cho câu hỏi lại có gợi ý.
     candidates: list[tuple[str, float]] = field(default_factory=list)
+    # True khi các nguồn GẮN DANH TÍNH chỉ về nhiều phòng khác nhau: pipeline phải hỏi lại,
+    # không được đoán bằng phòng đang có người.
+    conflict: bool = False
 
     @property
     def is_confident(self) -> bool:
@@ -89,17 +97,25 @@ def resolve_location(
     """Gộp các tín hiệu thành một ước lượng vị trí kèm độ tin cậy.
 
     Cách tính (đơn giản, giải thích được):
-    - Cộng trọng số các tín hiệu theo từng phòng → điểm mỗi phòng.
-    - Chỉ một phòng có tín hiệu: confidence = min(1, điểm) — không có gì cạnh tranh.
-    - Nhiều phòng: confidence = điểm_nhất / (điểm_nhất + điểm_nhì) — tín hiệu mâu thuẫn
-      kéo độ tin cậy xuống, phản ánh đúng sự mơ hồ.
+    - Có nguồn gắn danh tính (loa/mic, BLE) → chỉ xét các phòng mà nguồn đó chỉ tới. Hiện diện
+      ở CÙNG phòng được cộng thêm; hiện diện ở phòng khác là người khác, bị bỏ qua (lỗi 11).
+    - Không có nguồn gắn danh tính → dùng hiện diện như trước.
+    - Cộng trọng số theo từng phòng. Chỉ một phòng: confidence = min(1, điểm). Nhiều phòng:
+      confidence = điểm_nhất / (điểm_nhất + điểm_nhì).
     - confidence < threshold → ``room=None`` (hỏi lại), nhưng vẫn trả candidates."""
     if not signals:
         return LocationEstimate(room=None, confidence=0.0, source="", evidence=["Không có tín hiệu vị trí nào."])
 
+    identity_rooms = {s.room for s in signals if s.source in IDENTITY_BOUND_SOURCES}
+    if identity_rooms:
+        used = [s for s in signals if s.source in IDENTITY_BOUND_SOURCES or s.room in identity_rooms]
+    else:
+        used = list(signals)
+    ignored = [s for s in signals if s not in used]
+
     scores: dict[str, float] = defaultdict(float)
     top_source: dict[str, tuple[float, str]] = {}
-    for s in signals:
+    for s in used:
         scores[s.room] += s.weight
         # Nhớ nguồn đóng góp mạnh nhất cho mỗi phòng để báo cáo source.
         if s.room not in top_source or s.weight > top_source[s.room][0]:
@@ -116,8 +132,9 @@ def resolve_location(
 
     evidence = [
         f"{s.source}: {s.room} ({s.detail})" if s.detail else f"{s.source}: {s.room}"
-        for s in signals
+        for s in used
     ]
+    evidence += [f"{s.source}: {s.room} (bỏ qua: có người ở phòng khác, không phải người nói)" for s in ignored]
 
     if confidence < threshold:
         # Không đủ chắc — để pipeline hỏi lại, nhưng vẫn nêu ứng viên + lý do.
@@ -128,6 +145,7 @@ def resolve_location(
             source="",
             evidence=[*evidence, f"Chưa đủ tin cậy ({reason})."],
             candidates=[(r, round(sc, 3)) for r, sc in ranked],
+            conflict=len(identity_rooms) > 1,
         )
 
     return LocationEstimate(

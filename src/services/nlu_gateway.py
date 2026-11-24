@@ -311,6 +311,7 @@ async def analyze(
         "focus_room": req.focus_room,
         # Chỉ đưa vị trí vào context khi ĐỦ TIN CẬY; nếu None → pipeline hỏi lại.
         "speaker_location": estimate.room,
+        "speaker_location_source": estimate.source or ("conflict" if estimate.conflict else ""),
         # Danh tính người nói là bằng chứng thu hẹp phòng — thiếu nó, "phòng ngủ" từ bố
         # vẫn bị hỏi lại dù hệ thống thừa biết phòng của họ.
         "speaker_home_room": effective_home_room,

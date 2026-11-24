@@ -9,12 +9,12 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 
 ## Tổng quan
 
-**Hiện tại: 7/13 kịch bản đạt** (8 test, vì TC-01 có 2 test). 6 kịch bản hỏng vì 6 lỗi đã ghi sổ; tất cả hỏng đúng ở điều kiện nghiệm thu, không phải do test.
+**Hiện tại: 9/13 kịch bản đạt** (10 test, vì TC-01 có 2 test; cập nhật 2026-11-24 sau khi sửa lỗi 11). 4 kịch bản hỏng vì 4 lỗi đã ghi sổ; tất cả hỏng đúng ở điều kiện nghiệm thu, không phải do test.
 
 | TC | Kịch bản | Use case | Yêu cầu của thầy | Thể hiện | Trạng thái | Lỗi chặn | Sửa ở bước |
 |---|---|---|---|---|---|---|---|
 | 01 | Lệnh rõ ràng, có dấu và không dấu | UC-02 | 1 | Hiểu tiếng Việt không cần LLM | ✅ Đạt | — | — |
-| 02 | “Nóng quá” → điều hoà **phòng người nói đang ở** | UC-02 | 1, 4 (theo cá nhân) | LLM / suy luận theo vị trí | ❌ | [11](findings/README.md) (Cao) | ② |
+| 02 | “Nóng quá” → điều hoà **phòng người nói đang ở** | UC-02 | 1, 4 (theo cá nhân) | LLM / suy luận theo vị trí | ✅ Đạt | — | — |
 | 03 | “Tắt đèn” → hỏi phòng → “Phòng khách” → tắt | UC-02 | 1 | Hỏi lại đúng lúc, nhớ ngữ cảnh | ✅ Đạt | — | — |
 | 04 | “Đặt đèn 80%” → “Giảm thêm chút” → 65% | UC-02 | 1 | Hội thoại nhiều lượt, mức độ | ❌ | [01](findings/01-relative-magnitude.md) (Chặn) | ② |
 | 05 | Thành viên mở khoá cửa → chờ chủ hộ duyệt → mở | UC-05 | 1, 4 (cấp bậc) | Phân quyền, duyệt | ✅ Đạt | — | — |
@@ -41,7 +41,7 @@ Mỗi kịch bản: người nói, trạng thái ban đầu, các lượt, kết
 
 **TC-01 · Lệnh rõ ràng.** Bố nói “Bật đèn phòng khách.” hoặc “bat den phong khach”. Đúng: Đèn chùm phòng khách bật.
 
-**TC-02 · Câu mơ hồ theo vị trí.** Bố đang ở phòng ngủ bố mẹ (`speaker_location`), nói “Nóng quá.” Đúng: điều hoà phòng bố mẹ bật, nhiệt độ ≤ 26°C; điều hoà phòng khách không đổi. Hiện tại: chỉnh điều hoà phòng khách.
+**TC-02 · Câu mơ hồ theo vị trí.** Bố đang ở phòng ngủ bố mẹ (`speaker_location`), nói “Nóng quá.” Đúng: điều hoà phòng bố mẹ bật, nhiệt độ ≤ 26°C; điều hoà phòng khách không đổi. Đạt từ 2026-11-24 (lỗi 11 đã sửa: cảm biến hiện diện phòng khách không còn át vị trí người nói).
 
 **TC-03 · Hỏi lại khi thiếu phòng.** Đèn phòng khách đang bật. Bố nói “Tắt đèn.” Đúng: hỏi phòng nào, chưa làm gì. Bố trả lời “Phòng khách.” Đúng: tắt đèn chùm phòng khách.
 

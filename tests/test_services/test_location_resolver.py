@@ -8,6 +8,9 @@ from __future__ import annotations
 from src.iot.registry import KIDS_ROOM, KITCHEN, LIVING_ROOM
 from src.services.location_resolver import (
     DEFAULT_CONFIDENCE_THRESHOLD,
+    WEIGHT_BLE,
+    WEIGHT_CAPTURE_DEVICE,
+    LocationSignal,
     build_signals,
     resolve_location,
 )
@@ -38,12 +41,29 @@ def test_single_presence_room_is_confident() -> None:
     assert est.source == "presence_sensor"
 
 
-def test_conflicting_signals_are_uncertain_and_ask() -> None:
-    # Loa/mic nói phòng khách nhưng presence báo phòng con → mâu thuẫn → không đủ tin cậy.
+def test_capture_beats_presence_in_another_room() -> None:
+    # Lỗi 11: cảm biến hiện diện chỉ biết phòng CÓ NGƯỜI, không biết người đó là ai. Người ở
+    # phòng con thường là thành viên khác, không mâu thuẫn với vị trí loa/mic của người nói.
     est = _resolve(capture=LIVING_ROOM, presence=[KIDS_ROOM])
-    assert not est.is_confident and est.room is None
-    assert est.confidence < DEFAULT_CONFIDENCE_THRESHOLD
-    # Vẫn nêu được ứng viên để câu hỏi lại có gợi ý.
+    assert est.is_confident and est.room == LIVING_ROOM
+    assert est.source == "capture_device"
+    assert not est.conflict
+
+
+def test_capture_with_presence_in_same_and_other_room() -> None:
+    est = _resolve(capture=KITCHEN, presence=[KITCHEN, LIVING_ROOM])
+    assert est.room == KITCHEN
+    assert est.confidence == 1.0
+
+
+def test_two_identity_bound_signals_disagree_is_a_real_conflict() -> None:
+    # Hai nguồn GẮN DANH TÍNH (loa/mic và BLE) chỉ về hai phòng → mâu thuẫn thật → hỏi lại.
+    est = resolve_location([
+        LocationSignal(room=LIVING_ROOM, weight=WEIGHT_CAPTURE_DEVICE, source="capture_device"),
+        LocationSignal(room=KIDS_ROOM, weight=WEIGHT_BLE, source="ble"),
+    ])
+    assert est.room is None
+    assert est.conflict
     assert {r for r, _ in est.candidates} == {LIVING_ROOM, KIDS_ROOM}
 
 
@@ -51,6 +71,8 @@ def test_presence_in_two_rooms_is_uncertain() -> None:
     est = _resolve(presence=[LIVING_ROOM, KIDS_ROOM])
     assert est.room is None
     assert est.confidence == 0.5
+    # Hai phòng có người là chưa biết, không phải mâu thuẫn giữa các nguồn gắn danh tính.
+    assert not est.conflict
 
 
 def test_no_signal_is_uncertain() -> None:
@@ -96,10 +118,19 @@ async def test_gateway_confident_location_is_injected(monkeypatch) -> None:
     assert resp.location.room == KIDS_ROOM
 
 
-async def test_gateway_uncertain_location_not_injected_so_agent_asks(monkeypatch) -> None:
-    # Tín hiệu mâu thuẫn qua bảng giả lập → không đủ tin cậy → speaker_location None.
+async def test_gateway_capture_wins_over_presence_in_another_room(monkeypatch) -> None:
+    # Lỗi 11: người ở phòng con là người khác; vị trí loa/mic của người nói vẫn được dùng.
     captured, resp = await _run_analyze(
         monkeypatch, {"message": "nóng quá", "current_room": LIVING_ROOM, "presence_rooms": [KIDS_ROOM]}
+    )
+    assert captured["speaker_location"] == LIVING_ROOM
+    assert resp.location is not None and resp.location.resolved
+
+
+async def test_gateway_uncertain_location_not_injected_so_agent_asks(monkeypatch) -> None:
+    # Không có nguồn gắn danh tính, hai phòng có người → chưa biết → speaker_location None.
+    captured, resp = await _run_analyze(
+        monkeypatch, {"message": "nóng quá", "presence_rooms": [LIVING_ROOM, KIDS_ROOM]}
     )
     assert captured["speaker_location"] is None, "chưa chắc thì KHÔNG áp vị trí, để pipeline hỏi lại"
     assert resp.location is not None and not resp.location.resolved

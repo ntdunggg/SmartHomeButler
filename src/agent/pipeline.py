@@ -160,7 +160,9 @@ def _collect_runtime_context(state: AgentState) -> dict[str, Any]:
     # An implicit environmental request ("nóng quá") is scoped by a unique live
     # presence observation.  Presence is measured evidence, not an LLM/default-room
     # guess; if zero or multiple rooms are active we keep the scope unknown.
-    if ctx.focus_room is None and ctx.speaker_location is None:
+    # Không đoán khi Location Resolver đã kết luận vị trí người nói MÂU THUẪN (lỗi 11): đoán
+    # bằng phòng có người lúc đó là chọn phòng của người khác thay vì hỏi lại.
+    if ctx.focus_room is None and ctx.speaker_location is None and ctx.speaker_location_source != "conflict":
         occupied = sorted(
             {
                 sensor.room
