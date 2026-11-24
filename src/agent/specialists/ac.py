@@ -12,6 +12,7 @@ from typing import Any
 from src.agent.planning.manager import Subgoal
 from src.agent.schemas import DeviceProposal, ProposalAction, RuntimeContext
 from src.agent.specialists.base import Specialist, _clamp_capability
+from src.domain.action_registry import relative_delta
 from src.domain.enums import Capability, DeviceType
 
 _HOT = ("hot", "warm", "nóng", "oi")
@@ -112,7 +113,8 @@ class ACAgent(Specialist):
                     target = _clamp_capability(mem_target, Capability.TEMPERATURE, d.device_type)
                     mem_used.append(f"memory:preferred_temperature={int(mem_target)}@{d.device_id}")
                 else:
-                    target = _clamp_capability(current - 2, Capability.TEMPERATURE, d.device_type)
+                    step = relative_delta(Capability.TEMPERATURE, "decrease", subgoal.magnitude) or -2
+                    target = _clamp_capability(current + step, Capability.TEMPERATURE, d.device_type)
 
             # 3. Directional constraint: INCREASE ("sưởi ấm", "tăng nhiệt", "lạnh quá")
             elif subgoal.direction == "increase" or subgoal.perceived_state in _COLD:
@@ -128,7 +130,8 @@ class ACAgent(Specialist):
                     target = _clamp_capability(mem_target, Capability.TEMPERATURE, d.device_type)
                     mem_used.append(f"memory:preferred_temperature={int(mem_target)}@{d.device_id}")
                 else:
-                    target = _clamp_capability(current + 2, Capability.TEMPERATURE, d.device_type)
+                    step = relative_delta(Capability.TEMPERATURE, "increase", subgoal.magnitude) or 2
+                    target = _clamp_capability(current + step, Capability.TEMPERATURE, d.device_type)
 
             # 4. No directional constraint (bật chung / chỉnh nhiệt độ không nêu hướng)
             else:

@@ -173,8 +173,10 @@ def test_value_less_temperature_direction_uses_ac_specialist():
     assert action.params == {"temperature": 22.0}
 
 
-def test_low_brightness_decrease_has_explicit_zero_to_off_contract():
-    """Decreasing a lit low-level light to zero remains an intentional turn-off."""
+def test_low_brightness_decrease_stops_at_minimum_instead_of_turning_off():
+    """ADR-0007 (lỗi 01): giảm tương đối không tự tắt đèn; dừng ở mức thấp nhất còn bật.
+
+    Trước đây hợp đồng là "giảm về 0 = tắt", ngược với quyết định 4 của ADR-0007."""
     ctx = _light_ctx(current_brightness=20.0)
     sub = Subgoal(dimension="illumination", direction="decrease", room="Phòng khách")
 
@@ -182,8 +184,8 @@ def test_low_brightness_decrease_has_explicit_zero_to_off_contract():
 
     assert proposal is not None and proposal.actions
     action = proposal.actions[0]
-    assert action.action == "turn_off"
-    assert action.target == {"brightness": 0}
+    assert action.action != "turn_off"
+    assert action.target["brightness"] >= 1
 
 
 def test_quieter_does_not_turn_on_an_inactive_media_source():

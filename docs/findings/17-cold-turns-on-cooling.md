@@ -3,7 +3,7 @@
 - **Ngày ghi nhận:** 2026-11-24
 - **Commit kiểm tra:** `ab1a606` (nhánh `fix/17-cold-turns-on-cooling`)
 - **Mức:** Cao
-- **Trạng thái:** Đã sửa (nhánh `fix/17-cold-turns-on-cooling`, chưa commit)
+- **Trạng thái:** Đã sửa (commit `0afd22a`)
 - **Script tái hiện:** chưa có file riêng; các lệnh thử ở mục 3
 
 ---

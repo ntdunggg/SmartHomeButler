@@ -30,7 +30,7 @@ Khi xong một việc: đánh dấu ở đây, cập nhật `roadmap.md`, ghi `C
 Bước quan trọng nhất: nó định nghĩa “chạy đúng” và quyết định lỗi nào là *Chặn*.
 
 - [x] Chọn use case: 13 use case có test + 3 use case cho bước ③–⑤ → [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md).
-- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 9/13 đạt**; 4 cái hỏng do lỗi 01, 03, 12, 13 (đánh dấu `xfail(strict=True)`).
+- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 10/13 đạt**; 3 cái hỏng do lỗi 03, 12, 13 (đánh dấu `xfail(strict=True)`).
 - [x] Rà sổ lỗi: lỗi 01 lên **Chặn** (TC-04); ghi thêm lỗi 11 (Cao), 12 (Chặn, bước ⑤), 13.
 - [x] **Thầy đã duyệt danh sách** (2026-11-23, tài liệu `docs/gui-thay/dac-ta-use-case.md`).
 - [ ] Bộ câu biến thể cho từng use case (`evals/datasets/usecases.jsonl`, 5–10 cách nói) để tính độ chính xác theo use case — làm cùng bước ④.
@@ -61,7 +61,7 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 - [x] **Lỗi 02** (Cao), đợt 1 (xong 2026-11-23, nhánh `fix/02-timed-commands`; `timed` dev 19.0% → 100%, `ha_vi` dev 67.6% → 70.5%, TC-12 đạt; nơi treo câu hỏi theo [ADR-0009](decisions/0009-truong-pending-timed.md)): chặn thực thi ngay câu có yếu tố thời gian; tách số đi kèm `phút / tiếng / giây` trước khi bắt tham số thiết bị; hỏi “làm ngay không?”. Regex, không hassil. Chi tiết: [finding 02](findings/02-timed-commands.md).
 - [x] **Lỗi 11** (Cao, TC-02; xong 2026-11-24, nhánh `fix/11-speaker-location`): vị trí người nói (loa/mic, BLE) thắng cảm biến hiện diện ở phòng khác; pipeline không đoán phòng khi vị trí mâu thuẫn. TC-02 đạt, kịch bản 8/13 → 9/13. Chi tiết: [finding 11](findings/11-speaker-location.md).
 - [x] **Lỗi 17** (Cao; xong 2026-11-24, nhánh `fix/17-cold-turns-on-cooling`): “lạnh quá” không còn bật điều hoà làm mát hay hạ nhiệt độ; ý người dùng thắng cảm biến, không dùng cảm biến ngoài trời làm nhiệt độ phòng. Chi tiết: [finding 17](findings/17-cold-turns-on-cooling.md).
-- [ ] **Lỗi 01** (Chặn, TC-04): sửa theo [ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md) và [finding 01](findings/01-relative-magnitude.md).
+- [x] **Lỗi 01** (Chặn, TC-04; xong 2026-11-24, nhánh `fix/01-relative-magnitude`): sửa theo [ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md); hai nhánh cho cùng con số, TC-04 đạt, kịch bản 9/13 → 10/13. Chi tiết: [finding 01](findings/01-relative-magnitude.md).
 - [ ] **Lỗi 05** (Cao): “tất cả … trong <phòng>” phải giới hạn trong phòng đó; “ở đây” khi không biết vị trí người nói thì hỏi lại. Viết file finding trước khi sửa.
 - [ ] Các lỗi được đổi thành **Chặn** ở bước ①.
 
@@ -90,7 +90,7 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
 Ghi lại để không mất, chỉ làm khi 5 bước trên xong hoặc khi một mục trở thành *Chặn*:
 
-- Lỗi mức Trung bình và Thấp trong [sổ lỗi](findings/README.md): 01, 04, 06, 07, 08, 09, 10, 15, 16.
+- Lỗi mức Trung bình và Thấp trong [sổ lỗi](findings/README.md): 04, 06, 07, 08, 09, 10, 15, 16, 18, 19, 20.
 - Bộ hẹn giờ thật (đợt 2 của lỗi 02, cần ADR riêng) và trigger do người dùng đặt.
 - Bộ nhớ dài hạn lưu DB.
 - Dataset `relative.jsonl`, `timed.jsonl`, `catalog.jsonl` (làm cùng lúc sửa lỗi tương ứng).

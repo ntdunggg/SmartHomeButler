@@ -363,6 +363,32 @@ def semantic_parameter_key(capability: Capability | str) -> str | None:
     return spec.parameter.input_keys[0] if spec.parameter.input_keys else spec.parameter.name
 
 
+_MAGNITUDE_INDEX = {"slight": 0, "normal": 1, "large": 2}
+
+
+def relative_delta(capability: Capability | str, direction: str, magnitude: str = "normal") -> float | None:
+    """Bước tương đối có dấu cho (capability, hướng, mức độ) — nguồn DUY NHẤT (ADR-0007).
+
+    Đọc ``relative_steps`` (slight/normal/large) đã khai báo; capability không có bảng nấc thì
+    dùng ``default_delta``. Cả nhánh tường minh (``translate_semantic_action``) lẫn specialist
+    gọi hàm này, nên cùng một ý cho cùng một con số."""
+    spec = action_for_semantic(capability, ActionType.INCREASE)
+    if spec is None:
+        return None
+    steps = spec.relative_steps
+    if steps is not None:
+        step = float(steps[_MAGNITUDE_INDEX.get(magnitude or "normal", 1)])
+    elif spec.default_delta is not None:
+        step = float(spec.default_delta)
+    else:
+        return None
+    if direction.startswith("decrease"):
+        return -step
+    if direction.startswith("increase"):
+        return step
+    return None
+
+
 def relative_steps_for(capability: Capability | str) -> tuple[float, float, float] | None:
     spec = action_for_semantic(capability, ActionType.SET)
     return spec.relative_steps if spec is not None else None
@@ -553,10 +579,10 @@ def translate_semantic_action(
     if spec is None or spec.parameter is None:
         return None
     if semantic in {ActionType.INCREASE, ActionType.DECREASE}:
-        if spec.default_delta is None:
+        delta = relative_delta(capability, semantic.value, str(raw_params.get("magnitude") or "normal"))
+        if delta is None:
             return None
-        sign = 1 if semantic is ActionType.INCREASE else -1
-        return spec.name, {"delta": sign * spec.default_delta}
+        return spec.name, {"delta": delta}
     value = next((raw_params[key] for key in spec.parameter.accepted_input_keys if key in raw_params), None)
     if value is None:
         return None
@@ -591,6 +617,10 @@ def resolve_delta(
         # AttributeError. Chỉ vỡ đúng lúc clamp THẬT SỰ cắt (delta đẩy ra ngoài khoảng), nên
         # đường đi thường ngày không lộ ra. Ép lại float để phần dưới có một kiểu duy nhất.
         value = float(max(bounds[0], min(bounds[1], value)))
+    # Giảm tương đối không được tự tắt thiết bị (ADR-0007): "giảm nhiều" từ 20% dừng ở mức
+    # thấp nhất còn bật, không về 0.
+    if spec.power_behavior == "nonzero" and float(base) > 0 and float(params["delta"]) < 0 and value < 1:
+        value = 1.0
     resolved[spec.parameter.name] = int(value) if value.is_integer() else value
     return resolved
 

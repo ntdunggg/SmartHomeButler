@@ -171,8 +171,12 @@ def _to_candidate_action(prop: ProposalAction) -> CandidateAction | None:
         at = ActionType.TURN_ON
     if at == ActionType.SET:
         at = ActionType.TURN_ON
+    # Lệnh tăng/giảm tương đối giữ mức độ tới bước đổi ra số (lỗi 01, ADR-0007).
+    params: dict = {}
+    if at in (ActionType.INCREASE, ActionType.DECREASE) and target.get("magnitude") in ("slight", "large"):
+        params = {"magnitude": target["magnitude"]}
     return CandidateAction(
-        device_id=prop.device_id, capability=cap, action=at, params={}, reason_vi=prop.reason_vi or ""
+        device_id=prop.device_id, capability=cap, action=at, params=params, reason_vi=prop.reason_vi or ""
     )
 
 

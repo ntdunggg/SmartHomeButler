@@ -13,7 +13,7 @@ from typing import Any
 from src.agent.planning.manager import Subgoal
 from src.agent.schemas import DeviceProposal, ProposalAction, RuntimeContext
 from src.agent.specialists.base import Specialist, _clamp_capability
-from src.domain.action_registry import capability_bounds, relative_steps_for
+from src.domain.action_registry import capability_bounds, relative_delta, relative_steps_for
 from src.domain.enums import Capability, DeviceType
 
 
@@ -95,7 +95,9 @@ class LightingAgent(Specialist):
                     target = _clamp_capability(mem_target, Capability.BRIGHTNESS, d.device_type)
                     mem_used.append(f"memory:preferred_brightness={int(mem_target)}@{d.device_id}")
                 else:
-                    target = _clamp_capability(min(current - 30, 30), Capability.BRIGHTNESS, d.device_type) if is_on else 20
+                    # Bước nhảy theo mức độ (ADR-0007), không về 0: giảm tương đối không tắt đèn.
+                    step = relative_delta(Capability.BRIGHTNESS, "decrease", subgoal.magnitude) or -30
+                    target = max(1.0, _clamp_capability(current + step, Capability.BRIGHTNESS, d.device_type)) if is_on else 20
 
             # 3. Directional constraint: INCREASE ("tăng sáng", "sáng hơn", "tối quá") -> Bắt buộc B > current khi đèn đang bật
             elif subgoal.direction == "increase" or subgoal.perceived_state in ("too_dark", "dark", "tối", "thiếu sáng"):
@@ -107,7 +109,9 @@ class LightingAgent(Specialist):
                     target = _clamp_capability(mem_target, Capability.BRIGHTNESS, d.device_type)
                     mem_used.append(f"memory:preferred_brightness={int(mem_target)}@{d.device_id}")
                 else:
-                    target = _clamp_capability(max(current + 30, 70), Capability.BRIGHTNESS, d.device_type)
+                    step = relative_delta(Capability.BRIGHTNESS, "increase", subgoal.magnitude) or 30
+                    # Đèn đang tắt: giữ cách cũ, bật lên ít nhất 70%.
+                    target = _clamp_capability(current + step if is_on else max(current + step, 70), Capability.BRIGHTNESS, d.device_type)
 
             # 4. No directional constraint
             else:

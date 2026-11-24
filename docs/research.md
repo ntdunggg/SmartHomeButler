@@ -48,7 +48,7 @@ Hiện trạng: **Tốt** · **Một phần** · **Có lỗi** · **Chưa có**.
 |---|---|---|---|---|---|---|
 | Hiểu lệnh | Chuẩn hoá tiếng Việt (dấu, không dấu, teencode) | `src/nlu/normalizer.py` | Tốt | `ha_vi` | P16 | Đo bằng test tiếng Việt của HA |
 | | Hiểu lệnh rõ ràng không cần LLM | `src/nlu/understanding.py` | Một phần | `ha_vi`: 67.6%; “tối đa”, màu đèn, “bếp” chưa hiểu | P16 | Danh sách tên đổ vào lúc chạy từ kho thiết bị |
-| | Câu tương đối | `src/nlu/direction.py`, `planning/manager.py:473` | Có lỗi | Finding 01 | P17 | ADR-0007: ba nấc, một hàm `relative_delta()` |
+| | Câu tương đối | `src/nlu/direction.py`, `domain/action_registry.relative_delta` | Tốt | Finding 01 đã sửa; TC-04 đạt | P17 | ADR-0007: ba nấc, một hàm `relative_delta()` |
 | | Câu mơ hồ → mục tiêu (1 lần gọi LLM), hỏi lại khi thiếu | `understanding/goal_author.py`, `sufficiency.py` | Tốt | `ha_vi` (Gemini, tạm): LLM sửa 7 câu, không hỏng câu nào | P5, P11 | Từ chối theo vế kèm mã lý do |
 | | Hội thoại nhiều lượt | `agent/schemas.py:178`, `turn_intent.py`, `context/salience.py` | Tốt | test `test_long_conversation_semantics.py` | P19, P20, P21 | Đo thêm bằng chuỗi hội thoại SimuHome |
 | | Huỷ và hoãn | `src/nlu/normalizer.py:68-135` | Có lỗi | Finding 02 | P16, P22 | Đợt 1: chặn thực thi ngay |

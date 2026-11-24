@@ -9,14 +9,14 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 
 ## Tổng quan
 
-**Hiện tại: 9/13 kịch bản đạt** (10 test, vì TC-01 có 2 test; cập nhật 2026-11-24 sau khi sửa lỗi 11). 4 kịch bản hỏng vì 4 lỗi đã ghi sổ; tất cả hỏng đúng ở điều kiện nghiệm thu, không phải do test.
+**Hiện tại: 10/13 kịch bản đạt** (11 test, vì TC-01 có 2 test; cập nhật 2026-11-24 sau khi sửa lỗi 01). 3 kịch bản hỏng vì 3 lỗi đã ghi sổ; tất cả hỏng đúng ở điều kiện nghiệm thu, không phải do test.
 
 | TC | Kịch bản | Use case | Yêu cầu của thầy | Thể hiện | Trạng thái | Lỗi chặn | Sửa ở bước |
 |---|---|---|---|---|---|---|---|
 | 01 | Lệnh rõ ràng, có dấu và không dấu | UC-02 | 1 | Hiểu tiếng Việt không cần LLM | ✅ Đạt | — | — |
 | 02 | “Nóng quá” → điều hoà **phòng người nói đang ở** | UC-02 | 1, 4 (theo cá nhân) | LLM / suy luận theo vị trí | ✅ Đạt | — | — |
 | 03 | “Tắt đèn” → hỏi phòng → “Phòng khách” → tắt | UC-02 | 1 | Hỏi lại đúng lúc, nhớ ngữ cảnh | ✅ Đạt | — | — |
-| 04 | “Đặt đèn 80%” → “Giảm thêm chút” → 65% | UC-02 | 1 | Hội thoại nhiều lượt, mức độ | ❌ | [01](findings/01-relative-magnitude.md) (Chặn) | ② |
+| 04 | “Đặt đèn 80%” → “Giảm thêm chút” → 65% | UC-02 | 1 | Hội thoại nhiều lượt, mức độ | ✅ Đạt | — | — |
 | 05 | Thành viên mở khoá cửa → chờ chủ hộ duyệt → mở | UC-05 | 1, 4 (cấp bậc) | Phân quyền, duyệt | ✅ Đạt | — | — |
 | 06 | Khoá trẻ em chặn bình nóng lạnh dù đã được cấp quyền | UC-07 | 1, 4 (cấp bậc) | Khoá trẻ em | ✅ Đạt | — | — |
 | 07 | Mẹ (24°C) bật điều hoà phòng chung với bố (26°C) → phát hiện xung đột, dung hoà 25°C | UC-12 | 4 (cá nhân) | Xung đột giữa thành viên | ❌ | [12](findings/README.md) (Chặn) | ⑤ |
@@ -45,7 +45,7 @@ Mỗi kịch bản: người nói, trạng thái ban đầu, các lượt, kết
 
 **TC-03 · Hỏi lại khi thiếu phòng.** Đèn phòng khách đang bật. Bố nói “Tắt đèn.” Đúng: hỏi phòng nào, chưa làm gì. Bố trả lời “Phòng khách.” Đúng: tắt đèn chùm phòng khách.
 
-**TC-04 · Hội thoại nhiều lượt.** Bố nói “Đặt đèn chùm phòng khách 80%.” rồi “Giảm thêm chút.” Đúng: 65% (bước “chút” = 15 theo [ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md)). Hiện tại: 30%.
+**TC-04 · Hội thoại nhiều lượt.** Bố nói “Đặt đèn chùm phòng khách 80%.” rồi “Giảm thêm chút.” Đúng: 65% (bước “chút” = 15 theo [ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md)). Đạt từ 2026-11-24 (lỗi 01 đã sửa).
 
 **TC-05 · Duyệt lệnh.** Chủ hộ đặt quyền *cần duyệt* cho Minh Anh với khoá cửa chính. Minh Anh nói “Mở khoá cửa chính.” Đúng: tạo yêu cầu duyệt, cửa vẫn khoá. Bố duyệt. Đúng: cửa mở khoá.
 

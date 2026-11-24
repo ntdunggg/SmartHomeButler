@@ -269,12 +269,16 @@ class Specialist:
                     reason_vi=subgoal.rationale,
                 )
             )
+        main_target = dict(level_target)
+        if action in ("increase", "decrease") and subgoal.magnitude != "normal":
+            # Lệnh tương đối tường minh mang mức độ tới bước đổi ra số (lỗi 01, ADR-0007).
+            main_target["magnitude"] = subgoal.magnitude
         actions.append(
             ProposalAction(
                 device_id=slug,
                 capability=cap,
                 action=action,
-                target=dict(level_target),
+                target=main_target,
                 reason_vi=subgoal.rationale,
             )
         )

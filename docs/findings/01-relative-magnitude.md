@@ -2,8 +2,8 @@
 
 - **Ngày ghi nhận:** 2026-10-29
 - **Commit kiểm tra:** `77dd9ef` (main)
-- **Mức:** Trung bình
-- **Trạng thái:** ĐÃ XÁC NHẬN, CHƯA SỬA. File này tổng hợp trước khi sửa.
+- **Mức:** Chặn (TC-04; nâng ở bước ①, xem sổ lỗi)
+- **Trạng thái:** Đã sửa (nhánh `fix/01-relative-magnitude`, chưa commit)
 - **Script tái hiện:** [`probe_relative_magnitude.py`](probe_relative_magnitude.py)
 
 ---
@@ -254,10 +254,10 @@ Nguồn:
 
 ### 4.7 Quyết định cần chốt trước khi sửa
 
-- [ ] Danh sách từ của 3 nhóm (mục 4.3).
+- [x] Danh sách từ của 3 nhóm: **dùng bảng mục 4.3 và các luật 1–6** (chốt 2026-11-24).
 - [x] Con số `relative_steps` cho brightness: **giữ (15, 30, 50)** (chốt 2026-11-08, [ADR-0007](../decisions/0007-buoc-nhay-tuong-doi.md)). "Giảm độ sáng" không kèm mức độ thành −30 thay vì −10.
 - [x] Con số cho temperature và fan_speed: **giữ (1, 2, 3) và (1, 1, 2)** (chốt 2026-11-08, ADR-0007).
-- [ ] Lưu `magnitude` dạng chuỗi hay dạng số (1 / 3 / 5).
+- [x] Lưu `magnitude` **dạng chuỗi** `slight / normal / large`, khớp ADR-0007 và token LLM (chốt 2026-11-24).
 - [x] Phạm vi lần sửa này **có** gồm mã lý do chạm biên `ALREADY_AT_MIN` / `ALREADY_AT_MAX`, và không để "giảm nhiều" tự tắt đèn (chốt 2026-11-08, ADR-0007).
 
 ---
@@ -266,3 +266,33 @@ Nguồn:
 
 - **Lệnh hẹn giờ bị thực thi ngay:** "Lát nữa / Mười phút nữa tắt đèn trần phòng khách" ra `turn_off` ngay lập tức. Nguyên nhân là chưa có phân tích mốc thời gian và chưa có bộ hẹn giờ; `is_deferral` chỉ bắt câu không có động từ (`src/nlu/normalizer.py:120`). Đã phân tích riêng ở [Finding 02](02-timed-commands.md).
 - **Key OpenAI trong `.env` bị từ chối (401):** cần kiểm tra hoặc thay.
+
+---
+
+## 6. Kết quả sửa (2026-11-24)
+
+**Thay đổi:**
+
+- `src/nlu/direction.py`: `magnitude_of()` theo bảng 4.3 (slight / normal / large) và luật "quá" không phải mức độ, phủ định → slight, "hơi nhiều" → slight, không dấu chỉ nhận từ không trùng nghĩa. `turn_intent` dùng chung bảng này.
+- `src/domain/action_registry.py`: hàm duy nhất `relative_delta(capability, hướng, mức độ)` đọc `relative_steps`; `translate_semantic_action` dùng nó. Giảm tương đối không về 0 (đèn dừng ở 1%).
+- Nhánh tường minh: `understanding` ghi `magnitude` vào tham số; `manager.build_subgoals` và `Subgoal.magnitude` mang nó đi; `pipeline_bridge` giữ nó trong lệnh tăng/giảm.
+- Nhánh specialist: `manager` tách token `decrease_slight` thành (hướng, mức độ); `lighting.py`, `ac.py` dùng `relative_delta()` thay số viết cứng. Sở thích đã học vẫn được ưu tiên.
+- Chạm biên: lệnh tương đối không đổi được gì trả `ALREADY_AT_MIN` / `ALREADY_AT_MAX` (`agent_execution`).
+
+**Số đo trước và sau** (đèn 80%, điều hoà 26°C, không LLM; bước đổi ra số kiểm tra qua API):
+
+| Câu | Trước | Sau |
+|---|---|---|
+| Giảm độ sáng … một chút | 70% | **65%** |
+| Giảm độ sáng … | 70% | **50%** |
+| Giảm độ sáng … nhiều vào | 70% | **30%** |
+| Giảm nhiệt độ … một chút / (không nói) / nhiều vào | 24 / 24 / 24 | **25 / 24 / 23** |
+| Đặt 80% → "Giảm thêm chút" (TC-04) | 30% | **65%** |
+| Đặt 80% → "Giảm thêm" / "Giảm thêm nhiều" | 30% / 30% | **50% / 30%** |
+| Đèn … hơi chói | 30% | **65%** |
+
+Nhánh tường minh và nhánh câu tiếp nối/specialist giờ cho cùng con số. TC-04 đạt, kịch bản demo 9/13 → 10/13. `make test` 1202 đạt, 3 xfail; `ha_vi` dev giữ 70.5%.
+
+**Đổi hành vi so với trước** (đã ghi trong ADR-0007): "giảm độ sáng" không kèm mức độ từ −10 thành −30; "hơi chói" từ về 30% thành −15; đèn đang bật "sáng lên" từ "ít nhất 70%" thành +30. Hai test cũ khẳng định hành vi ngược ADR được sửa: "giảm đèn yếu về 0 = tắt" (nay dừng ở mức thấp nhất).
+
+**Chưa làm, ghi sổ riêng:** "Giảm độ sáng … 5%" vẫn thành đặt 5% (lỗi 19); câu không dấu "giam do sang den tran phong khach mot chut" bị hỏi lại (lỗi 20). Bộ đo `evals/` chỉ thấy lệnh `decrease {magnitude}`, không thấy con số cuối, nên số đo lấy từ test qua API.

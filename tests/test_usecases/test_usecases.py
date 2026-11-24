@@ -70,7 +70,6 @@ async def test_tc03_hoi_lai_khi_thieu_phong(client, login):
 
 
 # --- TC-04 ------------------------------------------------------------------------
-@_blocked_by("01", "“giảm thêm chút” từ 80% về 30% thay vì 65% (ADR-0007)")
 async def test_tc04_hoi_thoai_nhieu_luot(client, login):
     bo = await login("bo")
     await _send(client, bo, "Đặt đèn chùm phòng khách 80%.", cid="uc04")

@@ -26,7 +26,7 @@ from src.agent.text import Pattern, TextView
 from src.context.state_filter import reduce_by_state
 from src.domain.enums import Capability, DeviceType
 from src.iot.registry import DEVICE_BY_SLUG
-from src.nlu.direction import direction_of
+from src.nlu.direction import direction_of, magnitude_of
 from src.nlu.exclusion_clause import split_exclusion_clause
 from src.nlu.normalizer import Ambiguity, NormalizedUtterance, analyze
 from src.nlu.ontology import UtteranceType
@@ -773,6 +773,8 @@ def _resolve_clause_for_split(
     hint = _device_action_hint(view_c, params, has_device=True)
     if hint is None and not nu_c.has_action_verb:
         hint = inherited_action_hint
+    if hint in ("increase", "decrease"):
+        params = {**params, "magnitude": magnitude_of(view_c.raw)}
     if hint in ("set", "increase", "decrease") and _TURN_ON_OPERATIONAL.search(view_c):
         # Một mệnh đề DUY NHẤT vẫn có thể mang cả hai ý: "bật điều hoà phòng con Ở 24 ĐỘ" =
         # bật nguồn + đặt nhiệt. Động từ đặt-mức thắng ở `hint` (vì có giá trị), nên nếu không
@@ -1132,6 +1134,10 @@ def understand(
         reduce_hint = _only_action_reduction(view)
         if reduce_hint is not None:
             action_hint, params = reduce_hint, {}
+    # Mức độ của câu tương đối (lỗi 01, ADR-0007): ghi lại để bước đổi ra số dùng đúng nấc
+    # thay vì luôn ±default_delta. Thêm SAU khi đã chọn hint để không ảnh hưởng luật chọn hint.
+    if action_hint in ("increase", "decrease"):
+        params = {**params, "magnitude": magnitude_of(view.raw)}
 
     # Chỉ dựng goal tất định cho ĐIỀU KHIỂN THIẾT BỊ TƯỜNG MINH. Hội thoại (huỷ/xác
     # nhận/xã giao) và câu chưa hiểu → goal=None, tầng trên/LLM node xử lý.

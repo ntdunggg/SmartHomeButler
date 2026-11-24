@@ -143,12 +143,24 @@ def _directional_numeric_capability(
     return capability if action_for_semantic(capability, action) is not None else None
 
 
+
+def _split_relative_token(token: object) -> tuple[str | None, str]:
+    """"decrease_slight" → ("decrease", "slight"); không cắt mất mức độ (lỗi 01)."""
+    text = str(token or "")
+    direction = "increase" if text.startswith("increase") else ("decrease" if text.startswith("decrease") else None)
+    suffix = text.split("_", 1)[1] if "_" in text else ""
+    magnitude = suffix if suffix in ("slight", "large") else "normal"
+    return direction, magnitude
+
 @dataclass(slots=True)
 class Subgoal:
     """Một subgoal cấp device-domain (spec §35). Specialist đọc cái này để đề xuất."""
 
     dimension: str  # illumination | temperature | openness | media | air_quality | air_flow | explicit
     direction: str | None = None  # increase | decrease | None
+    # Mức độ của câu tương đối (lỗi 01, ADR-0007): slight | normal | large. Specialist đổi ra
+    # con số qua `relative_delta()`, không tự viết cứng bước nhảy.
+    magnitude: str = "normal"
     # Capability CỤ THỂ mà goal nêu, khi có (brightness vs color_temp cùng thuộc chiều
     # `illumination`). Specialist phục vụ một chiều vẫn phải biết người dùng nói về đại
     # lượng nào, nếu không "ánh sáng ấm hơn" bị ép thành chỉnh độ sáng. None = goal chỉ
@@ -375,6 +387,8 @@ def build_subgoals(goal: SemanticGoal, ctx: RuntimeContext) -> list[Subgoal]:
                 or {}
             )
             action = per_device_actions.get(slug, goal.action_hint)
+            # Mức độ không phải giá trị đích: tách ra thành trường riêng của Subgoal (lỗi 01).
+            magnitude = str(target_dict.pop("magnitude", "normal") or "normal")
             directional_capability = _directional_numeric_capability(action, target_dict, spec)
             if directional_capability is not None:
                 # Direction without a numeric target is a comfort constraint, not
@@ -386,6 +400,7 @@ def build_subgoals(goal: SemanticGoal, ctx: RuntimeContext) -> list[Subgoal]:
                     Subgoal(
                         dimension=_CAPABILITY_TO_DIMENSION[directional_capability],
                         direction=action,
+                        magnitude=magnitude,
                         capability=directional_capability,
                         room=spec.room,
                         target_state=target_dict,
@@ -402,6 +417,7 @@ def build_subgoals(goal: SemanticGoal, ctx: RuntimeContext) -> list[Subgoal]:
                     room=spec.room,
                     explicit_device_id=slug,
                     explicit_action=action,
+                    magnitude=magnitude,
                     target_state=target_dict,
                     rationale=goal.goal_description or goal.raw_utterance,
                 )
@@ -470,13 +486,12 @@ def build_subgoals(goal: SemanticGoal, ctx: RuntimeContext) -> list[Subgoal]:
         made = False
         for cap, token in (outcome.relative_change or {}).items():
             dim = _CAPABILITY_TO_DIMENSION.get(cap, "explicit")
-            direction = "increase" if str(token).startswith("increase") else (
-                "decrease" if str(token).startswith("decrease") else None
-            )
+            direction, magnitude = _split_relative_token(token)
             subs.append(
                 Subgoal(
                     dimension=dim,
                     direction=direction,
+                    magnitude=magnitude,
                     capability=cap,
                     room=room,
                     target_state=dict(outcome.target_state or {}),

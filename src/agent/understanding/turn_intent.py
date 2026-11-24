@@ -30,7 +30,7 @@ from src.agent.schemas import DesiredOutcome, RequirementLedger, RuntimeContext,
 from src.agent.text import strip_diacritics
 from src.domain.action_registry import capability_bounds
 from src.iot.registry import ROOM_ALIASES, spec_for
-from src.nlu.direction import direction_of
+from src.nlu.direction import direction_of, magnitude_of
 from src.nlu.normalizer import NormalizedUtterance
 from src.nlu.ontology import UtteranceType
 from src.nlu.understanding import HALF_TOKENS, mentioned_capability
@@ -282,7 +282,9 @@ def detect_modifier(nu: NormalizedUtterance) -> Modifier | None:
         ev.append(dir_ev)
     if cont:
         ev.append("continue:nữa")
-    magnitude = "slight" if _contains_word(text, _SLIGHT) else ""
+    # Một nguồn từ vựng mức độ với nhánh tường minh (lỗi 01): slight / large, normal = "".
+    level = magnitude_of(text)
+    magnitude = "" if level == "normal" else level
     return Modifier(kind="relative", direction=direction, magnitude=magnitude,
                     is_correction=nu.has_correction, evidence=ev)
 

@@ -233,6 +233,16 @@ def _noop_detail_vi(device_name: str, action: str) -> str:
     return f"{device_name} {state}, không cần đổi."
 
 
+def _noop_code_and_detail(device_name: str, action: str, raw_params: dict[str, Any]) -> tuple[str, str]:
+    """Lệnh tương đối không đổi được gì vì đã chạm biên → ALREADY_AT_MIN / ALREADY_AT_MAX (ADR-0007)."""
+    delta = raw_params.get("delta")
+    if isinstance(delta, int | float) and not isinstance(delta, bool) and delta != 0:
+        if delta < 0:
+            return "ALREADY_AT_MIN", f"{device_name} đã ở mức thấp nhất."
+        return "ALREADY_AT_MAX", f"{device_name} đã ở mức cao nhất."
+    return "ALREADY_IN_DESIRED_STATE", _noop_detail_vi(device_name, action)
+
+
 class AgentExecutionService:
     """Refresh/revalidate/dispatch/verify/audit boundary for AI actions."""
 
@@ -624,11 +634,12 @@ class AgentExecutionService:
                 )
                 continue
             if matches_expected_state(request.action, params, live):
+                code, detail = _noop_code_and_detail(device.name, request.action, dict(request.params))
                 results[index] = self._result(
                     request,
                     "NO_OP",
-                    "ALREADY_IN_DESIRED_STATE",
-                    _noop_detail_vi(device.name, request.action),
+                    code,
+                    detail,
                     live,
                     live,
                     params=params,

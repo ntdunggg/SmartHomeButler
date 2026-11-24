@@ -84,3 +84,47 @@ def direction_of(text: str, *, bare_verbs: bool = True) -> tuple[str, str]:
     if _word(text, ("thêm",)):
         return "increase", "increase_verb:thêm"
     return "", ""
+
+
+# ---------------------------------------------------------------------------
+# MỨC ĐỘ (lỗi 01, finding 01 §4.3, ADR-0007): ba nấc slight / normal / large.
+# Mặc định normal; chỉ đổi nấc khi câu có từ chỉ mức độ. Một nguồn sự thật cho cả nhánh
+# tường minh (understanding) lẫn câu tiếp nối (turn_intent).
+# ---------------------------------------------------------------------------
+SLIGHT_WORDS = ("chút xíu", "tí xíu", "nhè nhẹ", "một nấc", "chút", "tí", "tẹo", "xíu", "hơi", "nhẹ")
+LARGE_WORDS = ("thật nhiều", "hết cỡ", "mạnh vào", "hẳn đi", "hẳn", "nhiều", "lắm", "rất")
+# Bản không dấu: bỏ các từ dễ trùng nghĩa khi mất dấu ("hoi" = hỏi/hơi, "ti" = tí/tỉ,
+# "nhe" = nhẹ/nhé, "han" = hẳn/hạn, "lam" = lắm/làm, "rat" = rất/rát).
+_SLIGHT_FOLDED = ("chut xiu", "ti xiu", "mot nac", "chut", "xiu", "teo")
+_LARGE_FOLDED = ("that nhieu", "het co", "manh vao", "nhieu")
+_MAGNITUDE_NEGATION = re.compile(r"(?<!\w)(?:đừng|không cần|không|chẳng|chả)(?:\s+\w+){0,2}\s+$")
+
+
+def _find(text: str, words: tuple[str, ...]) -> re.Match[str] | None:
+    for w in words:
+        m = re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text)
+        if m:
+            return m
+    return None
+
+
+def magnitude_of(text: str) -> str:
+    """"slight" | "normal" | "large" từ câu đã chuẩn hoá.
+
+    Luật (finding 01 §4.3): "quá" là lời than, không phải mức độ; phủ định trước từ mạnh
+    ("đừng giảm nhiều") thành slight; có cả từ nhẹ lẫn từ mạnh ("hơi nhiều") lấy nấc nhẹ hơn.
+    Câu gõ không dấu chỉ nhận các từ không trùng nghĩa khi mất dấu."""
+    from src.agent.text import strip_diacritics
+
+    t = text.lower()
+    if t == strip_diacritics(t):
+        slight, large = _find(t, _SLIGHT_FOLDED), _find(t, _LARGE_FOLDED)
+    else:
+        slight, large = _find(t, SLIGHT_WORDS), _find(t, LARGE_WORDS)
+    if large is not None and _MAGNITUDE_NEGATION.search(t[: large.start()]):
+        return "slight"
+    if slight is not None:
+        return "slight"
+    if large is not None:
+        return "large"
+    return "normal"
