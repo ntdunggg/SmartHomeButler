@@ -62,7 +62,7 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 - [x] **Lỗi 11** (Cao, TC-02; xong 2026-11-24, nhánh `fix/11-speaker-location`): vị trí người nói (loa/mic, BLE) thắng cảm biến hiện diện ở phòng khác; pipeline không đoán phòng khi vị trí mâu thuẫn. TC-02 đạt, kịch bản 8/13 → 9/13. Chi tiết: [finding 11](findings/11-speaker-location.md).
 - [x] **Lỗi 17** (Cao; xong 2026-11-24, nhánh `fix/17-cold-turns-on-cooling`): “lạnh quá” không còn bật điều hoà làm mát hay hạ nhiệt độ; ý người dùng thắng cảm biến, không dùng cảm biến ngoài trời làm nhiệt độ phòng. Chi tiết: [finding 17](findings/17-cold-turns-on-cooling.md).
 - [x] **Lỗi 01** (Chặn, TC-04; xong 2026-11-24, nhánh `fix/01-relative-magnitude`): sửa theo [ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md); hai nhánh cho cùng con số, TC-04 đạt, kịch bản 9/13 → 10/13. Chi tiết: [finding 01](findings/01-relative-magnitude.md).
-- [ ] **Lỗi 05** (Cao): “tất cả … trong <phòng>” phải giới hạn trong phòng đó; “ở đây” khi không biết vị trí người nói thì hỏi lại. Viết file finding trước khi sửa.
+- [x] **Lỗi 05** (Cao; xong 2026-11-30, nhánh `fix/05-all-in-room`): lệnh nhóm đúng phạm vi nơi chốn; “ở đây” dùng vị trí người nói hoặc hỏi lại; `ha_vi` dev 70.5% → 72.2%. Chi tiết: [finding 05](findings/05-all-in-room.md).
 - [ ] Các lỗi được đổi thành **Chặn** ở bước ①.
 
 ## ③ Giả lập kết nối thiết bị và màn hình luồng (yêu cầu 2)

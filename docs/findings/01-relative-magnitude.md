@@ -3,7 +3,7 @@
 - **Ngày ghi nhận:** 2026-10-29
 - **Commit kiểm tra:** `77dd9ef` (main)
 - **Mức:** Chặn (TC-04; nâng ở bước ①, xem sổ lỗi)
-- **Trạng thái:** Đã sửa (nhánh `fix/01-relative-magnitude`, chưa commit)
+- **Trạng thái:** Đã sửa (commit `d2d3e0e`)
 - **Script tái hiện:** [`probe_relative_magnitude.py`](probe_relative_magnitude.py)
 
 ---

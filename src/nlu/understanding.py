@@ -734,7 +734,9 @@ def _resolve_clause_for_split(
     view_c = TextView(raw=nu_c.normalized, folded=nu_c.folded)
     ids = list(nu_c.matched_device_ids)
     if not ids:
-        ids = _resolve_group_targets(view_c, nu_c, hint=None) or _resolve_type_in_room(view_c, nu_c)
+        ids = _resolve_group_targets(view_c, nu_c, hint=None, here_room=ctx.speaker_location) or _resolve_type_in_room(
+            view_c, nu_c
+        )
     if not ids and sentence_room:
         # Mệnh đề không tự resolve được (kể cả với focus_room đa lượt) — thử lại với phòng do
         # MỘT mệnh đề khác trong CÙNG câu nêu rõ (bằng chứng mạnh hơn, xem docstring ở trên).
@@ -927,7 +929,16 @@ def _resolve_independent_clauses(
     return ordered_targets, target_actions, target_parameters, excluded_ids, primary_hint
 
 
-def _resolve_group_targets(view: TextView, nu: NormalizedUtterance, *, hint: str | None) -> list[str]:
+# Phạm vi nơi chốn của lệnh nhóm (lỗi 05). Câu NÊU nơi chốn mà không khớp phòng nào thì
+# KHÔNG được mặc định cả nhà — trả [] để hỏi lại.
+_GROUP_HERE = Pattern(r"\b(ở đây|chỗ này|phòng này)\b")
+_GROUP_WHOLE_HOUSE = Pattern(r"\b(trong nhà|cả nhà|khắp nhà|toàn bộ nhà|mọi nơi|mọi phòng|các phòng|tất cả các phòng)\b")
+_GROUP_LOCATIVE = Pattern(r"\b(trong|ở|tại|dưới|trên)\s+\w+")
+
+
+def _resolve_group_targets(
+    view: TextView, nu: NormalizedUtterance, *, hint: str | None, here_room: str | None = None
+) -> list[str]:
     """Phân giải lệnh NHÓM thành danh sách slug thật, hoặc [] nếu không phải lệnh nhóm.
 
     Điều kiện: có lượng từ ("hết/tất cả/mọi/...") + (từ loại thiết bị HOẶC "thiết bị" trần).
@@ -937,6 +948,15 @@ def _resolve_group_targets(view: TextView, nu: NormalizedUtterance, *, hint: str
         return []
     # Phòng chỉ lấy khi NÊU RÕ trong câu — "hết" mặc định là cả nhà, không tự thu về focus_room.
     area = nu.matched_rooms[0] if nu.matched_rooms else None
+    if area is None:
+        if _GROUP_HERE.search(view):
+            # "ở đây": phòng người nói đang đứng (vị trí đo được); chưa biết thì hỏi lại.
+            if not here_room:
+                return []
+            area = here_room
+        elif _GROUP_LOCATIVE.search(view) and not _GROUP_WHOLE_HOUSE.search(view):
+            # Có nêu nơi chốn nhưng không hiểu là phòng nào → hỏi lại, không lan ra cả nhà.
+            return []
     types = _match_device_types(view)
 
     if not types:
@@ -1223,7 +1243,7 @@ def understand(
     # slug nào (từ loại trần cố ý mơ hồ) → phân giải tất định thành danh sách slug thật. Chỉ
     # khi affirmative: câu phủ định giữ target rỗng để trả lời "sẽ không làm" theo phòng.
     if not targets and not nu.has_negation:
-        group = _resolve_group_targets(view, nu, hint=action_hint)
+        group = _resolve_group_targets(view, nu, hint=action_hint, here_room=ctx.speaker_location)
         if group:
             targets, refs_resolved = group, True
             # "hết đèn" (không nêu phòng) là cả nhà — không gắn phòng ngầm từ ngữ cảnh.

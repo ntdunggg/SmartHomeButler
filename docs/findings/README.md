@@ -19,11 +19,11 @@ Mọi lỗi phát hiện được đều ghi ở đây **ngay trong phiên tìm 
 
 | Mã | Lỗi | Mức | Ảnh hưởng | Quyết định | Trạng thái | Chi tiết |
 |---|---|---|---|---|---|---|
-| 01 | Câu tương đối mất mức độ: “giảm một chút” và “giảm nhiều” đều ±10; nhánh LLM luôn về 30%; qua API “giảm thêm chút” từ 80% về 30% | **Chặn** | TC-04 | Bước ② | Đã sửa (nhánh `fix/01-relative-magnitude`, chưa commit): TC-04 đạt; hai nhánh cho cùng con số 15/30/50 | [01-relative-magnitude.md](01-relative-magnitude.md) |
+| 01 | Câu tương đối mất mức độ: “giảm một chút” và “giảm nhiều” đều ±10; nhánh LLM luôn về 30%; qua API “giảm thêm chút” từ 80% về 30% | **Chặn** | TC-04 | Bước ② | Đã sửa (commit `d2d3e0e`): TC-04 đạt; hai nhánh cho cùng con số 15/30/50 | [01-relative-magnitude.md](01-relative-magnitude.md) |
 | 02 | Lệnh có mốc tương lai chạy ngay: “mười phút nữa tắt đèn” tắt luôn; số đi kèm đơn vị thời gian thành độ sáng (“sau 10 phút” → 10%, “7 giờ tối” → 7%, “30 giây nữa” → 30%, cả câu quá khứ “bật 2 tiếng rồi, tắt đi” → 2%) | **Cao** | Mọi câu có yếu tố thời gian; TC-12 | Bước ② (đợt 1: chặn thực thi ngay); đợt 2 (bộ hẹn giờ thật) để sau | Đã sửa đợt 1 (commit `1c24335`, nhánh `fix/02-timed-commands`): `timed` dev 19.0% → 100% | [02-timed-commands.md](02-timed-commands.md) |
 | 03 | Agent không nhận thiết bị thêm qua giao diện: 13 file đọc danh sách cố định `DEVICE_SPECS` | **Chặn** | Yêu cầu 2: thiết bị giả lập tự khai báo qua MQTT | Bước ③ | Ghi nhận | — |
 | 04 | “Mình sắp đi ngủ rồi” hỏi “Phòng khách hay Phòng bếp” thay vì phòng ngủ | Thấp | — | Để sau | Ghi nhận | — |
-| 05 | **“tắt tất cả đèn trong bếp” tắt đèn cả nhà**; “bật tất cả đèn ở đây” bật cả nhà | **Cao** | Mọi lệnh “tất cả … trong <phòng>” | Bước ② | Ghi nhận (bắt bởi `ha_vi`) | — |
+| 05 | **“tắt tất cả đèn trong bếp” tắt đèn cả nhà**; “bật tất cả đèn ở đây” bật cả nhà: lệnh nhóm không hiểu nơi chốn (“bếp” trần, “ở đây” khi chưa biết vị trí) thì mặc định cả nhà thay vì hỏi lại | **Cao** | Mọi lệnh “tất cả … trong <phòng>” | Bước ② | Đã sửa (nhánh `fix/05-all-in-room`, chưa commit): `ha_vi` dev 70.5% → 72.2% | [05-all-in-room.md](05-all-in-room.md) |
 | 06 | Lệnh tới thiết bị không có trong nhà (van, quạt, cửa garage) bị hỏi lại phòng thay vì báo không có | Trung bình | Nhóm `invalid_target` của `ha_vi` (45%) | Để sau | Ghi nhận | — |
 | 07 | “Đặt độ sáng tối đa / thấp nhất” thành bật đèn; không hiểu đổi màu, nhiệt độ màu | Trung bình | — | Để sau | Ghi nhận | — |
 | 08 | Câu hỏi ngày giờ, “ai đang ở nhà”, “bỏ qua”, “bắt đầu robot hút bụi”, “đặt táo vào danh sách” bị hiểu thành lệnh thiếu phòng | Thấp | — | Để sau | Ghi nhận | — |

@@ -32,6 +32,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - Cấu hình LLM chuyển sang Gemini qua endpoint tương thích OpenAI (`gemini-3.5-flash`, mức suy luận `low`, embedding `gemini-embedding-001` 1024 chiều). Lý do: key OpenAI cũ bị từ chối (401). Mức `medium` làm một lần gọi mất khoảng 29 giây, mức `low` khoảng 3 giây. Xem [ADR-0005](decisions/0005-mo-hinh-ngon-ngu.md).
 
 ### Sửa lỗi
+- **Lỗi 05 (mức Cao): “tắt tất cả đèn trong bếp” không còn tắt đèn cả nhà.** Lệnh nhóm không hiểu nơi chốn từng mặc định cả nhà. Nay “trong / ở / dưới / tại bếp” là phòng bếp; “ở đây” dùng vị trí người nói, chưa biết thì hỏi lại; nêu nơi chốn không có trong nhà thì hỏi lại hoặc báo không có, không lan ra cả nhà. Chi tiết: [findings/05](findings/05-all-in-room.md).
 - **Lỗi 01 (Chặn, TC-04): câu tương đối giữ được mức độ, hai nhánh cho cùng con số theo [ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md).** Bảng từ mức độ dùng chung `magnitude_of()`; một hàm `relative_delta()` đọc nấc 15/30/50 (độ sáng), 1/2/3 (nhiệt độ) cho cả nhánh tường minh và specialist; giảm tương đối không tắt đèn; chạm biên trả `ALREADY_AT_MIN` / `ALREADY_AT_MAX`. **Đổi hành vi:** “giảm độ sáng” không kèm mức độ từ −10 thành −30; “hơi chói” từ về 30% thành −15; đèn đang bật “sáng lên” từ “ít nhất 70%” thành +30. Chi tiết: [findings/01](findings/01-relative-magnitude.md).
 - **Lỗi 17 (mức Cao): “lạnh quá” không còn bật điều hoà làm mát hay hạ nhiệt độ.** `repair_environment_goal` từng thay chiều người dùng nói bằng chiều suy từ cảm biến nhiệt độ ngoài trời (28°C → “nóng”); đối xứng, trời 20°C thì “nóng quá” bị tăng nhiệt độ. Nay câu đã nói rõ chiều thì cảm biến không đảo chiều; nhiệt độ chỉ lấy từ cảm biến trong đúng phòng; muốn ấm hơn mà điều hoà đang tắt thì không bật điều hoà. Chi tiết: [findings/17](findings/17-cold-turns-on-cooling.md).
 - **Lỗi 11 (mức Cao, TC-02): “nóng quá” ở phòng bố mẹ không còn chỉnh điều hoà phòng khách.** Location Resolver từng coi cảm biến hiện diện ở phòng khác (người khác) là mâu thuẫn với vị trí loa/mic của người nói và bỏ vị trí đó; pipeline rồi lấy phòng duy nhất có người làm mặc định. Nay nguồn gắn danh tính (loa/mic, BLE) thắng hiện diện ở phòng khác; chỉ khi hai nguồn gắn danh tính chỉ về hai phòng mới là mâu thuẫn, và lúc đó pipeline hỏi lại thay vì đoán. Chi tiết: [findings/11](findings/11-speaker-location.md).
@@ -41,6 +42,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - `docs/architecture.md` ghi sai rằng luồng duyệt dùng LangGraph `interrupt()`. Thực tế yêu cầu duyệt lưu trong DB và được kiểm tra lại toàn bộ trước khi thực thi.
 
 ### Đo lường
+- **Sau khi sửa lỗi 05: `ha_vi` dev 70.5% → 72.2%** (`evals/results/20261130T142730Z_ha_vi_dev_rules/`): 4 ca nhóm/“ở đây” đúng thêm; 1 ca “mở khóa cửa chính trong bếp” chuyển sang hỏi lại vì khoá cửa chính của nhà mẫu không ở bếp (an toàn hơn, giữ nguyên kỳ vọng bộ đo). Kịch bản demo giữ 10/13; `timed` dev 100%.
 - **Sau khi sửa lỗi 01: kịch bản demo 10/13 đạt** (trước 9/13; TC-04 đạt). Từ đèn 80%: “một chút / không nói / nhiều” 70/70/70% → 65/50/30%; “giảm thêm chút” 30% → 65%; nhiệt độ từ 26°C 24/24/24 → 25/24/23. `ha_vi` dev giữ 70.5% (`evals/results/20261124T081140Z_ha_vi_dev_rules/`). Bảng đầy đủ trong finding 01 mục 6.
 - **Sau khi sửa lỗi 17:** kịch bản demo giữ 9/13; `ha_vi` dev 70.5% (`evals/results/20261124T032615Z_ha_vi_dev_rules/`), `timed` dev 100% (`20261124T032624Z_timed_dev_rules/`), không đổi; lỗi đo bằng 7 test mới (đỏ trước, xanh sau).
 - **Sau khi sửa lỗi 11: kịch bản demo 9/13 đạt** (trước 8/13; TC-02 đạt), qua API thật, chế độ không LLM. `ha_vi` dev giữ 70.5% (`evals/results/20261124T020039Z_ha_vi_dev_rules/`); bộ đo không đi qua Location Resolver nên không đo được lỗi này.
@@ -57,7 +59,6 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - “Giảm độ sáng đèn … 5%” thành đặt 5% thay vì giảm 5 (lỗi 19); câu không dấu “giam do sang … mot chut” bị hỏi lại (lỗi 20).
 - Chưa có bộ hẹn giờ thật: câu có thời gian chỉ được hỏi lại hoặc báo chưa hỗ trợ (lỗi 02 đợt 2). Chi tiết: [findings/02](findings/02-timed-commands.md).
 - Agent không nhận thiết bị thêm qua giao diện: 13 file vẫn đọc danh sách thiết bị cố định `DEVICE_SPECS`.
-- **“tắt tất cả đèn trong bếp” tắt đèn cả nhà**, “bật tất cả đèn ở đây” bật cả nhà (phát hiện bằng `ha_vi`).
 - Lệnh tới thiết bị không có trong nhà (van, quạt, cửa garage) bị hỏi lại phòng thay vì báo không có.
 - “Đặt độ sáng lên tối đa” thành bật đèn thay vì đặt 100%; không hiểu đổi màu và nhiệt độ màu đèn.
 - Câu hỏi ngày giờ, “ai đang ở nhà”, “bỏ qua”, “bắt đầu robot hút bụi” bị hiểu thành lệnh thiếu phòng.

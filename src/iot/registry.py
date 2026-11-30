@@ -24,7 +24,12 @@ ROOMS = (LIVING_ROOM, KITCHEN, PARENTS_ROOM, KIDS_ROOM)
 # thay vì "Phòng ngủ con". Dùng cho NLU rule-based và slot-filling khi trả lời phòng.
 ROOM_ALIASES: dict[str, tuple[str, ...]] = {
     LIVING_ROOM: ("phòng khách", "phong khach"),
-    KITCHEN: ("phòng bếp", "phong bep", "nhà bếp", "nha bep"),
+    # "bếp" trần là tên một thiết bị ("đèn bếp"), nên chỉ nhận là PHÒNG khi đi sau giới từ chỉ
+    # nơi chốn ("tắt tất cả đèn trong bếp" — lỗi 05).
+    KITCHEN: (
+        "phòng bếp", "phong bep", "nhà bếp", "nha bep",
+        "trong bếp", "trong bep", "ở bếp", "o bep", "dưới bếp", "duoi bep", "tại bếp", "tai bep",
+    ),
     PARENTS_ROOM: ("phòng ngủ bố mẹ", "phong ngu bo me", "phòng bố mẹ", "phong bo me", "phòng ba mẹ", "phong ba me"),
     KIDS_ROOM: (
         "phòng ngủ con",

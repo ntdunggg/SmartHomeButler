@@ -53,7 +53,7 @@ Hiện trạng: **Tốt** · **Một phần** · **Có lỗi** · **Chưa có**.
 | | Hội thoại nhiều lượt | `agent/schemas.py:178`, `turn_intent.py`, `context/salience.py` | Tốt | test `test_long_conversation_semantics.py` | P19, P20, P21 | Đo thêm bằng chuỗi hội thoại SimuHome |
 | | Huỷ và hoãn | `src/nlu/normalizer.py:68-135` | Có lỗi | Finding 02 | P16, P22 | Đợt 1: chặn thực thi ngay |
 | | Trả lời câu hỏi | `agent/state_query.py`, `weather_query.py` | Một phần | `ha_vi`: ngày giờ, “ai ở nhà” chưa trả lời được (chỉ luật) | P5, P8 | Vòng tool chỉ đọc cho câu hỏi ghép nhiều nguồn |
-| Thiết bị | Kho thiết bị, xác định thiết bị | `DEVICE_SPECS` (13 file), `src/iot/registry.py` | Có lỗi | Finding 03 (chưa viết); “tắt tất cả đèn trong bếp” tắt cả nhà | P15, P9 | Registry trong DB là nguồn duy nhất (ADR-0002) |
+| Thiết bị | Kho thiết bị, xác định thiết bị | `DEVICE_SPECS` (13 file), `src/iot/registry.py` | Có lỗi | Finding 03 (chưa viết); lỗi phạm vi lệnh nhóm (05) đã sửa | P15, P9 | Registry trong DB là nguồn duy nhất (ADR-0002) |
 | | Template chức năng | `src/domain/action_registry.py` | Một phần | — | P15, P2, P9 | Template theo loại / model |
 | | Thực thi và xác nhận sau lệnh | `services/agent_execution.py:641-691` | Một phần | Chưa có test `VERIFY_MISMATCH` | P6, P5 | Cố ý gây lỗi để đo (mục 3, #5) |
 | | Giả lập và kết nối | `src/iot/simulator.py`, `mqtt_bus.py`, `api/ws.py` | Một phần | — | P6, P2, P15 | Tiến trình riêng qua MQTT Discovery |
