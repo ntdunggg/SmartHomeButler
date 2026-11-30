@@ -3,7 +3,7 @@
 - **Ngày ghi nhận:** 2026-11-24 (dòng sổ lỗi có từ trước, bắt bởi `ha_vi`)
 - **Commit kiểm tra:** `d2d3e0e` (nhánh `fix/05-all-in-room`)
 - **Mức:** Cao
-- **Trạng thái:** Đã sửa (nhánh `fix/05-all-in-room`, chưa commit)
+- **Trạng thái:** Đã sửa (commit `498770e`)
 - **Script tái hiện:** các ca `ha_vi` `HassTurnOff/area_domain/0/1` và `HassTurnOff/domain_only/0/3`; bảng thử ở mục 3
 
 ---
