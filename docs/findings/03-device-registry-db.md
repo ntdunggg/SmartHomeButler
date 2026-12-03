@@ -3,7 +3,7 @@
 - **Ngày ghi nhận:** 2026-11-30 (dòng sổ lỗi có từ trước)
 - **Commit kiểm tra:** `36c6aa0` (nhánh `fix/03-device-registry-db`)
 - **Mức:** Chặn (TC-13; nền cho yêu cầu 2: thiết bị giả lập tự khai báo qua MQTT)
-- **Trạng thái:** Đã sửa (nhánh `fix/03-device-registry-db`, chưa commit)
+- **Trạng thái:** Đã sửa (commit `a17e12e`)
 - **Script tái hiện:** `test_tc13_thiet_bi_moi_dieu_khien_duoc` trong `tests/test_usecases/test_usecases.py` (chạy với `--runxfail`)
 
 ---
