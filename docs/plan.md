@@ -68,7 +68,7 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 ## ③ Giả lập kết nối thiết bị và màn hình luồng (yêu cầu 2)
 
 - [x] **Lỗi 03** (Chặn, TC-13; xong 2026-11-30, nhánh `fix/03-device-registry-db`): kho thiết bị + phòng đọc từ DB theo từng lượt ([ADR-0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md)); TC-13 đạt, kịch bản 10/13 → 11/13. Chi tiết: [finding 03](findings/03-device-registry-db.md).
-- [ ] Giả lập thành tiến trình riêng, nói chuyện qua MQTT, tự khai báo bằng MQTT Discovery.
+- [x] Giả lập thành tiến trình riêng, nói chuyện qua MQTT, tự khai báo bằng MQTT Discovery (xong 2026-12-03, nhánh `feat/mqtt-simulator`, [ADR-0010](decisions/0010-giao-thuc-mqtt-gia-lap.md)): `make broker`, `make sim`, `make run-mqtt`; lệnh chờ xác nhận theo `request_id`; thiết bị thêm trên giao diện được giả lập tạo rồi tự khai báo về.
 - [ ] Màn hình luồng thực thi cho từng lệnh: câu nói → agent xử lý → quyết định và lý do → lệnh MQTT → trạng thái phản hồi → xác nhận.
 - [ ] Đo lại `ha_vi` với nhà mẫu gốc của HA (không ánh xạ): chênh lệch là bằng chứng cho việc sửa kho thiết bị.
 
@@ -94,6 +94,7 @@ Ghi lại để không mất, chỉ làm khi 5 bước trên xong hoặc khi m�
 - Bộ hẹn giờ thật (đợt 2 của lỗi 02, cần ADR riêng) và trigger do người dùng đặt.
 - Bộ nhớ dài hạn lưu DB.
 - Dataset `relative.jsonl`, `timed.jsonl`, `catalog.jsonl` (làm cùng lúc sửa lỗi tương ứng).
+- Vòng nền `automation` vẫn đọc danh mục nhà mẫu, chưa đọc kho thiết bị của hộ (lỗi 03 chỉ nối đường lệnh); bản khai báo Discovery có mục riêng `smarthomebutler` mà Home Assistant thật có thể không nhận. Ghi 2026-12-03.
 - Bộ đo `evals/` chưa có trường `speaker_location` và gọi `reason()` trực tiếp, không qua Location Resolver, nên không đo được lỗi vị trí như lỗi 11. Ghi 2026-11-24.
 - Bộ ca đo câu có thời gian **lấy từ nguồn ngoài** để đo độ tổng quát của lỗi 02: `timed.jsonl` (35 câu) và 30 câu thử đều do người sửa tự viết nên 100% chưa chứng minh được gì ngoài các câu đó. Ứng viên: ví dụ câu tiếng Việt trong Duckling `Time/VI/` (BSD, chưa kiểm tra có file corpus không), test `tests/vi/` của Home Assistant, hoặc thành viên nhóm tự viết khoảng 20 câu mà không xem code. Ghi 2026-11-23.
 - Benchmark HomeBench, SimuHome; so ba cấu hình model; các mục đo bổ sung trong [`research.md`](research.md) mục 3.

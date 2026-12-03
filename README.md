@@ -87,6 +87,18 @@ Lần chạy đầu tự tạo `data/app.db` và dữ liệu mẫu. Để làm l
 
 Không commit file `.env`: file này chứa khóa và bí mật.
 
+### Chạy với thiết bị giả lập qua MQTT
+
+Mặc định thiết bị chạy trong cùng tiến trình với backend. Để thấy lệnh thật sự đi qua broker tới một tiến trình thiết bị riêng ([ADR-0010](docs/decisions/0010-giao-thuc-mqtt-gia-lap.md)), mở 3 cửa sổ:
+
+```bash
+make broker     # Mosquitto ở cổng 1883
+make sim        # tiến trình giả lập: tự khai báo 30 thiết bị nhà mẫu theo MQTT Discovery
+make run-mqtt   # backend với MQTT_ENABLED=true
+```
+
+Backend gửi lệnh lên `home/<hộ>/<thiết bị>/set` kèm `request_id` và chỉ coi là đã làm khi thiết bị trả trạng thái với đúng `request_id` (tối đa 2 giây). Tắt tiến trình giả lập thì thiết bị chuyển sang offline. Thiết bị thêm trên giao diện được giả lập tạo rồi tự khai báo về.
+
 ### Tài khoản demo
 
 Mật khẩu chung: `demo1234`

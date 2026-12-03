@@ -13,6 +13,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 ## [Chưa phát hành]
 
 ### Thêm
+- **Giả lập thiết bị là tiến trình riêng qua MQTT** ([ADR-0010](decisions/0010-giao-thuc-mqtt-gia-lap.md), yêu cầu 2): `src/devicesim` tự giữ trạng thái và tự khai báo theo MQTT Discovery của Home Assistant; `MqttDeviceBus` (thay `MqttBus`) gửi lệnh kèm `request_id`, chờ xác nhận tối đa 2 giây, nghe Discovery để thêm thiết bị/phòng vào DB, nghe Last Will để đánh dấu offline; thiết bị thêm trên giao diện được giả lập tạo rồi tự khai báo về. Mỗi bước sinh sự kiện luồng cho màn hình luồng. Chạy: `make broker`, `make sim`, `make run-mqtt`. Mặc định vẫn là bus trong tiến trình. 8 test giao thức, có 1 test qua Mosquitto thật.
 - Danh mục use case demo `docs/kich-ban-kiem-thu.md` (13 use case có test, 3 use case cho bước ③–⑤), thầy đã duyệt ngày 2026-11-23. Mỗi use case là một test nghiệm thu qua API thật trong `tests/test_usecases/`; use case hỏng do lỗi đã biết được đánh dấu `xfail(strict=True)` kèm mã lỗi, tự báo khi lỗi được sửa.
 - Bộ khung đánh giá `evals/` với giao thức khách quan được ép bằng code: tách `dev`/`holdout` tất định, holdout chỉ chạy một lần và ghi sổ, manifest ghi đủ cấu hình, chạy nhiều lần, báo cáo mọi ca sai. Lỗi hạ tầng (hết quota) không bị chấm là sai. Lệnh `make eval-smoke`. Xem [ADR-0003](decisions/0003-giao-thuc-danh-gia.md).
 - Sổ quyết định hướng đi `docs/decisions/`, lộ trình `docs/roadmap.md`, nhật ký thay đổi này, và bước kiểm tra trước commit `scripts/check_docs.py`.
@@ -31,6 +32,9 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - Luật ghi lại lỗi: mọi lỗi phát hiện được ghi vào sổ lỗi `docs/findings/README.md` (mã, mức, ảnh hưởng, quyết định) và mục *Lỗi đã biết* ngay trong phiên tìm ra; mẫu `docs/findings/00-mau.md`; `scripts/check_docs.py` kiểm tra file lỗi đủ trường và có trong sổ.
 - Chốt hai quyết định trước khi sửa finding 01 và 02: câu tương đối dùng ba nấc đã khai báo cho cả hai nhánh (độ sáng 15/30/50, [ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md)); đợt 1 của finding 02 chỉ chặn thực thi ngay và hỏi lại, dùng regex. Chưa đổi code.
 - Cấu hình LLM chuyển sang Gemini qua endpoint tương thích OpenAI (`gemini-3.5-flash`, mức suy luận `low`, embedding `gemini-embedding-001` 1024 chiều). Lý do: key OpenAI cũ bị từ chối (401). Mức `medium` làm một lần gọi mất khoảng 29 giây, mức `low` khoảng 3 giây. Xem [ADR-0005](decisions/0005-mo-hinh-ngon-ngu.md).
+
+### Gỡ bỏ
+- `src/iot/mqtt_bus.py` (`MqttBus`): chỉ phát lại trạng thái do chính backend đổi, không có thiết bị ở đầu kia; thay bằng `MqttDeviceBus` và tiến trình giả lập.
 
 ### Sửa lỗi
 - **Lỗi 03 (Chặn, TC-13): thiết bị và phòng thêm qua giao diện điều khiển được bằng lời.** Theo [ADR-0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md) (đã chấp nhận: thầy chốt phạm vi chỉ mô phỏng): mỗi lượt xử lý dùng danh mục thiết bị + phòng của hộ đọc từ DB (`use_catalog`); `DEVICE_SPECS`, `ROOMS`, `spec_for()` đọc qua danh mục đó nên 15 module không phải sửa. Thiết bị mới lấy tên làm alias. Chi tiết: [findings/03](findings/03-device-registry-db.md).

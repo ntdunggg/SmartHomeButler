@@ -2,7 +2,8 @@
 
 Hai adapter cùng thoả interface này:
 - ``memory_bus.InMemoryBus``  — pub/sub trong tiến trình, mặc định, chạy ngay
-- ``mqtt_bus.MqttBus``        — nối Mosquitto thật khi ``MQTT_ENABLED=true``
+- ``mqtt_device_bus.MqttDeviceBus`` — qua Mosquitto tới tiến trình giả lập ``src.devicesim``
+  khi ``MQTT_ENABLED=true`` (ADR-0010)
 
 Nhờ đó phần agent và API không cần biết đang chạy trên hạ tầng nào.
 """

@@ -18,9 +18,9 @@ def get_bus() -> DeviceBus:
     if _bus is None:
         settings = get_settings()
         if settings.mqtt_enabled:
-            from src.iot.mqtt_bus import MqttBus
+            from src.iot.mqtt_device_bus import MqttDeviceBus
 
-            _bus = MqttBus()
+            _bus = MqttDeviceBus()
         else:
             _bus = InMemoryBus()
     return _bus

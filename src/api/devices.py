@@ -566,9 +566,17 @@ async def create_device(payload: DeviceCreate, owner: OwnerUser, session: DbSess
         capabilities=[c.value for c in template.capabilities],
         state=dict(template.initial_state),
     )
+    bus = get_bus()
+    via_mqtt = bool(getattr(bus, "uses_mqtt", False))
+    if via_mqtt:
+        # Chạy MQTT (ADR-0010): thiết bị chỉ dùng được sau khi tiến trình giả lập tạo nó và
+        # tự khai báo về; Discovery sẽ đổi online thành True.
+        device.online = False
     session.add(device)
     session.commit()
     session.refresh(device)
+    if via_mqtt:
+        bus.provision(owner.household_id, device)  # type: ignore[attr-defined]
     return _device_out(device, resolve_access(session, user=owner, device=device))
 
 
