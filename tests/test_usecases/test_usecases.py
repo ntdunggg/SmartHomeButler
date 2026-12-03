@@ -198,7 +198,6 @@ async def test_tc12_lenh_co_moc_thoi_gian_khong_chay_ngay(client, login):
 
 
 # --- TC-13 ------------------------------------------------------------------------
-@_blocked_by("03", "agent không nhận thiết bị thêm qua giao diện")
 async def test_tc13_thiet_bi_moi_dieu_khien_duoc(client, login):
     bo = await login("bo")
     rooms = (await client.get("/api/v1/rooms", headers=bo)).json()

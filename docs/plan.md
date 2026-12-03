@@ -30,7 +30,7 @@ Khi xong một việc: đánh dấu ở đây, cập nhật `roadmap.md`, ghi `C
 Bước quan trọng nhất: nó định nghĩa “chạy đúng” và quyết định lỗi nào là *Chặn*.
 
 - [x] Chọn use case: 13 use case có test + 3 use case cho bước ③–⑤ → [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md).
-- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 10/13 đạt**; 3 cái hỏng do lỗi 03, 12, 13 (đánh dấu `xfail(strict=True)`).
+- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 11/13 đạt**; 2 cái hỏng do lỗi 12, 13 (đánh dấu `xfail(strict=True)`).
 - [x] Rà sổ lỗi: lỗi 01 lên **Chặn** (TC-04); ghi thêm lỗi 11 (Cao), 12 (Chặn, bước ⑤), 13.
 - [x] **Thầy đã duyệt danh sách** (2026-11-23, tài liệu `docs/gui-thay/dac-ta-use-case.md`).
 - [ ] Bộ câu biến thể cho từng use case (`evals/datasets/usecases.jsonl`, 5–10 cách nói) để tính độ chính xác theo use case — làm cùng bước ④.
@@ -67,7 +67,7 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
 ## ③ Giả lập kết nối thiết bị và màn hình luồng (yêu cầu 2)
 
-- [ ] **Lỗi 03** (Chặn): kho thiết bị đọc từ DB, tên thiết bị và phòng đổ vào bộ hiểu câu lúc chạy ([ADR-0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md)). Cần cho thiết bị giả lập tự khai báo.
+- [x] **Lỗi 03** (Chặn, TC-13; xong 2026-11-30, nhánh `fix/03-device-registry-db`): kho thiết bị + phòng đọc từ DB theo từng lượt ([ADR-0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md)); TC-13 đạt, kịch bản 10/13 → 11/13. Chi tiết: [finding 03](findings/03-device-registry-db.md).
 - [ ] Giả lập thành tiến trình riêng, nói chuyện qua MQTT, tự khai báo bằng MQTT Discovery.
 - [ ] Màn hình luồng thực thi cho từng lệnh: câu nói → agent xử lý → quyết định và lý do → lệnh MQTT → trạng thái phản hồi → xác nhận.
 - [ ] Đo lại `ha_vi` với nhà mẫu gốc của HA (không ánh xạ): chênh lệch là bằng chứng cho việc sửa kho thiết bị.
@@ -120,12 +120,10 @@ Không chạy `--split holdout` trong lúc sửa; holdout chỉ chạy khi lấy
 | Quyết định | Ai chốt | Cần trước |
 |---|---|---|
 | Hạn demo / nộp | Thầy | Xếp lịch cả kế hoạch |
-| Phạm vi: mô phỏng hay thiết bị thật | Thầy | ③ |
-| Kiến trúc 8 agent, agent hoà giải, tầng thiết bị theo HA | Thầy | ③, ⑤ |
-| Danh sách từ mức độ; lưu `magnitude` dạng chuỗi hay số (lỗi 01) | Nhóm | Khi sửa lỗi 01 |
+| Kiến trúc 8 agent, agent hoà giải | Thầy | ⑤ |
 | Giới hạn hẹn giờ, quy tắc chạy bù, cặp hành động nghịch đảo (lỗi 02 đợt 2) | Nhóm | Bộ hẹn giờ thật |
 
-Đã chốt: danh sách use case demo (thầy duyệt 2026-11-23, [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md)); bước nhảy tương đối 15/30/50 ([ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md)); lỗi 02 đợt 1 chỉ chặn thực thi ngay, dùng regex; thứ tự ưu tiên 5 bước ([ADR-0008](decisions/0008-uu-tien-theo-yeu-cau-cua-thay.md)).
+Đã chốt: phạm vi chỉ mô phỏng, tầng thiết bị theo Home Assistant ([ADR-0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md), thầy chốt 2026-11-30); thứ tự bước ③: lỗi 03 → giả lập MQTT → màn hình luồng; từ mức độ và `magnitude` dạng chuỗi (lỗi 01, 2026-11-24); danh sách use case demo (thầy duyệt 2026-11-23, [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md)); bước nhảy tương đối 15/30/50 ([ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md)); lỗi 02 đợt 1 chỉ chặn thực thi ngay, dùng regex; thứ tự ưu tiên 5 bước ([ADR-0008](decisions/0008-uu-tien-theo-yeu-cau-cua-thay.md)).
 
 ## Rủi ro
 

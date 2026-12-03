@@ -9,7 +9,11 @@ Bố cục 4 phòng: Phòng khách · Phòng bếp · Phòng ngủ bố mẹ · 
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
+from typing import Any, overload
 
 from src.domain.enums import Capability, DeviceType, RiskLevel, SensorType, device_types_for_domain
 
@@ -18,7 +22,7 @@ KITCHEN = "Phòng bếp"
 PARENTS_ROOM = "Phòng ngủ bố mẹ"
 KIDS_ROOM = "Phòng ngủ con"
 
-ROOMS = (LIVING_ROOM, KITCHEN, PARENTS_ROOM, KIDS_ROOM)
+DEMO_ROOMS: tuple[str, ...] = (LIVING_ROOM, KITCHEN, PARENTS_ROOM, KIDS_ROOM)
 
 # Cách gọi tắt tên phòng → tên chuẩn. Người dùng hay nói "phòng con", "phòng bố mẹ"
 # thay vì "Phòng ngủ con". Dùng cho NLU rule-based và slot-filling khi trả lời phòng.
@@ -442,7 +446,7 @@ def _enrich(spec: DeviceSpec) -> DeviceSpec:
     return replace(spec, capabilities=capabilities)
 
 
-DEVICE_SPECS: tuple[DeviceSpec, ...] = tuple(_enrich(spec) for spec in _BASE_DEVICE_SPECS)
+DEMO_DEVICE_SPECS: tuple[DeviceSpec, ...] = tuple(_enrich(spec) for spec in _BASE_DEVICE_SPECS)
 
 
 # Loại thiết bị CÓ trong thư viện (người dùng thêm được) nhưng KHÔNG có sẵn trong nhà mẫu.
@@ -471,12 +475,159 @@ SENSOR_SPECS: tuple[SensorSpec, ...] = (
 )
 
 
-DEVICE_BY_SLUG: dict[str, DeviceSpec] = {spec.slug: spec for spec in DEVICE_SPECS}
 SENSOR_BY_SLUG: dict[str, SensorSpec] = {spec.slug: spec for spec in SENSOR_SPECS}
+DEMO_DEVICE_BY_SLUG: dict[str, DeviceSpec] = {spec.slug: spec for spec in DEMO_DEVICE_SPECS}
+
+
+# ---------------------------------------------------------------------------
+# Danh mục ĐANG DÙNG theo từng lượt (lỗi 03, ADR-0002).
+#
+# Kho thiết bị trong DB là nguồn agent đọc lúc chạy. Lớp dịch vụ dựng một `DeviceCatalog`
+# từ DB của hộ rồi đặt nó trong suốt lượt xử lý bằng `use_catalog()`. `DEVICE_SPECS`,
+# `DEVICE_BY_SLUG`, `ROOMS`, `spec_for()` đọc qua danh mục đó, nên các module đang import
+# chúng không phải sửa. Không đặt danh mục thì mặc định là nhà mẫu (test, bộ đo, seed).
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True, slots=True)
+class DeviceCatalog:
+    devices: tuple[DeviceSpec, ...]
+    rooms: tuple[str, ...]
+    by_slug: Mapping[str, DeviceSpec]
+
+    @classmethod
+    def of(cls, devices: Iterable[DeviceSpec], rooms: Iterable[str] | None = None) -> DeviceCatalog:
+        specs = tuple(devices)
+        ordered: list[str] = [r for r in DEMO_ROOMS if rooms is None or r in set(rooms)]
+        extra = list(rooms) if rooms is not None else []
+        for room in [*extra, *(s.room for s in specs)]:
+            if room and room not in ordered:
+                ordered.append(room)
+        return cls(devices=specs, rooms=tuple(ordered), by_slug={s.slug: s for s in specs})
+
+
+_DEMO_CATALOG = DeviceCatalog.of(DEMO_DEVICE_SPECS, DEMO_ROOMS)
+_ACTIVE_CATALOG: ContextVar[DeviceCatalog | None] = ContextVar("active_device_catalog", default=None)
+
+
+def active_catalog() -> DeviceCatalog:
+    return _ACTIVE_CATALOG.get() or _DEMO_CATALOG
+
+
+@contextmanager
+def use_catalog(catalog: DeviceCatalog) -> Iterator[DeviceCatalog]:
+    """Đặt danh mục thiết bị của hộ cho mọi lời gọi trong khối (kể cả `asyncio.to_thread`)."""
+    token = _ACTIVE_CATALOG.set(catalog)
+    try:
+        yield catalog
+    finally:
+        _ACTIVE_CATALOG.reset(token)
+
+
+def _aliases_from_name(name: str) -> tuple[str, ...]:
+    from src.agent.text import strip_diacritics
+
+    lowered = " ".join(name.lower().split())
+    folded = strip_diacritics(lowered)
+    return (lowered,) if folded == lowered else (lowered, folded)
+
+
+def catalog_from_rows(rows: Iterable[Any], *, rooms: Iterable[str] | None = None) -> DeviceCatalog:
+    """Dựng danh mục từ bản ghi Device trong DB. Thiết bị nhà mẫu giữ alias và vai trò đã
+    khai báo; thiết bị mới lấy chính tên của nó làm alias (có dấu và không dấu)."""
+    specs: list[DeviceSpec] = []
+    for row in rows:
+        try:
+            spec = spec_from_device(row)
+        except ValueError:
+            # Bản ghi có capability lạ (dữ liệu cũ, thiết bị tự khai báo): bỏ capability không
+            # hiểu thay vì làm hỏng cả lượt; loại thiết bị lạ thì bỏ qua thiết bị đó.
+            valid = [c for c in (row.capabilities or []) if c in {cap.value for cap in Capability}]
+            try:
+                spec = spec_from_device(_RowWithCapabilities(row, valid))
+            except ValueError:
+                continue
+        demo = DEMO_DEVICE_BY_SLUG.get(spec.slug)
+        if demo is not None:
+            spec = replace(spec, aliases=demo.aliases, semantic_roles=demo.semantic_roles)
+        else:
+            spec = replace(spec, aliases=_aliases_from_name(spec.name))
+        specs.append(spec)
+    return DeviceCatalog.of(specs, rooms)
+
+
+class _RowWithCapabilities:
+    def __init__(self, row: Any, capabilities: list[str]) -> None:
+        self._row, self.capabilities = row, capabilities
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._row, name)
+
+
+class _DeviceSpecsView(Sequence[DeviceSpec]):
+    """`DEVICE_SPECS`: đọc qua danh mục đang dùng."""
+
+    @overload
+    def __getitem__(self, index: int) -> DeviceSpec: ...
+    @overload
+    def __getitem__(self, index: slice) -> tuple[DeviceSpec, ...]: ...
+    def __getitem__(self, index: int | slice) -> DeviceSpec | tuple[DeviceSpec, ...]:
+        return active_catalog().devices[index]
+
+    def __len__(self) -> int:
+        return len(active_catalog().devices)
+
+    def __iter__(self) -> Iterator[DeviceSpec]:
+        return iter(active_catalog().devices)
+
+    def __repr__(self) -> str:
+        return f"DEVICE_SPECS({len(self)} thiết bị)"
+
+
+class _RoomsView(Sequence[str]):
+    """`ROOMS`: đọc qua danh mục đang dùng."""
+
+    @overload
+    def __getitem__(self, index: int) -> str: ...
+    @overload
+    def __getitem__(self, index: slice) -> tuple[str, ...]: ...
+    def __getitem__(self, index: int | slice) -> str | tuple[str, ...]:
+        return active_catalog().rooms[index]
+
+    def __len__(self) -> int:
+        return len(active_catalog().rooms)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(active_catalog().rooms)
+
+    def __contains__(self, item: object) -> bool:
+        return item in active_catalog().rooms
+
+    def __repr__(self) -> str:
+        return f"ROOMS{active_catalog().rooms!r}"
+
+
+class _DeviceBySlugView(Mapping[str, DeviceSpec]):
+    """`DEVICE_BY_SLUG`: đọc qua danh mục đang dùng."""
+
+    def __getitem__(self, slug: str) -> DeviceSpec:
+        return active_catalog().by_slug[slug]
+
+    def __len__(self) -> int:
+        return len(active_catalog().by_slug)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(active_catalog().by_slug)
+
+    def __contains__(self, slug: object) -> bool:
+        return slug in active_catalog().by_slug
+
+
+DEVICE_SPECS: Sequence[DeviceSpec] = _DeviceSpecsView()
+DEVICE_BY_SLUG: Mapping[str, DeviceSpec] = _DeviceBySlugView()
+ROOMS: Sequence[str] = _RoomsView()
 
 
 def spec_for(slug: str) -> DeviceSpec | None:
-    return DEVICE_BY_SLUG.get(slug)
+    return active_catalog().by_slug.get(slug)
 
 
 def domain_instance_count(domain: str | None) -> int:
@@ -516,7 +667,7 @@ def spec_from_device(device) -> DeviceSpec:
 # Gộp cả loại chỉ-có-trong-thư-viện: thêm được thì phải thấy trong catalog, dù nhà mẫu
 # không có sẵn cái nào.
 TEMPLATE_BY_TYPE: dict[DeviceType, DeviceSpec] = {}
-for _spec in (*DEVICE_SPECS, *_CATALOG_ONLY_SPECS):
+for _spec in (*DEMO_DEVICE_SPECS, *_CATALOG_ONLY_SPECS):
     TEMPLATE_BY_TYPE.setdefault(_spec.device_type, _spec)
 
 

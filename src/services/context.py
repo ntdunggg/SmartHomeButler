@@ -48,6 +48,19 @@ def someone_home(session: Session, *, household_id: int) -> bool:
     return any(v >= 1.0 for v in values) if values else True
 
 
+def device_catalog(session: Session, *, household_id: int):
+    """Danh mục thiết bị + phòng của hộ, đọc từ DB (lỗi 03, ADR-0002). Đặt bằng
+    ``registry.use_catalog()`` trong suốt một lượt xử lý để agent hiểu đúng nhà này."""
+    from src.iot.registry import catalog_from_rows
+
+    devices = list(session.scalars(select(Device).where(Device.household_id == household_id)))
+    rooms = [
+        r.name
+        for r in session.scalars(select(Room).where(Room.household_id == household_id).order_by(Room.sort_order, Room.id))
+    ]
+    return catalog_from_rows(devices, rooms=rooms)
+
+
 def device_states(session: Session, *, household_id: int) -> dict[str, dict]:
     rows = session.scalars(select(Device).where(Device.household_id == household_id))
     return {row.slug: dict(row.state or {}) for row in rows}

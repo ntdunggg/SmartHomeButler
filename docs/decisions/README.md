@@ -24,7 +24,7 @@ Sửa lỗi hay thêm tính năng nhỏ thì chỉ cần ghi trong [`CHANGELOG`]
 | ADR | Quyết định | Trạng thái | Ngày |
 |---|---|---|---|
 | [0001](0001-llm-de-xuat-code-kiem-tra.md) | LLM chỉ đề xuất, code tất định quyết định thực thi; không chuyển sang ReAct | Đã chấp nhận | 2026-11-08 |
-| [0002](0002-tang-thiet-bi-theo-home-assistant.md) | Tầng thiết bị theo mô hình Home Assistant, kho thiết bị đọc từ DB | Đề xuất | 2026-11-08 |
+| [0002](0002-tang-thiet-bi-theo-home-assistant.md) | Tầng thiết bị theo mô hình Home Assistant, kho thiết bị đọc từ DB | Đã chấp nhận | 2026-11-08 |
 | [0003](0003-giao-thuc-danh-gia.md) | Đánh giá theo giao thức khách quan và benchmark công khai | Đã chấp nhận | 2026-11-08 |
 | [0004](0004-multi-agent.md) | Multi-agent kết hợp nhiều kiểu tổ chức, LLM chỉ ở hai agent | Đề xuất | 2026-11-08 |
 | [0005](0005-mo-hinh-ngon-ngu.md) | Dùng Gemini gói miễn phí và đường chỉ luật; chưa tự huấn luyện model | Đã chấp nhận | 2026-11-08 |

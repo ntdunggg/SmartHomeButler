@@ -9,7 +9,7 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 
 ## Tổng quan
 
-**Hiện tại: 10/13 kịch bản đạt** (11 test, vì TC-01 có 2 test; cập nhật 2026-11-24 sau khi sửa lỗi 01). 3 kịch bản hỏng vì 3 lỗi đã ghi sổ; tất cả hỏng đúng ở điều kiện nghiệm thu, không phải do test.
+**Hiện tại: 11/13 kịch bản đạt** (12 test, vì TC-01 có 2 test; cập nhật 2026-11-30 sau khi sửa lỗi 03). 2 kịch bản hỏng vì 2 lỗi đã ghi sổ; tất cả hỏng đúng ở điều kiện nghiệm thu, không phải do test.
 
 | TC | Kịch bản | Use case | Yêu cầu của thầy | Thể hiện | Trạng thái | Lỗi chặn | Sửa ở bước |
 |---|---|---|---|---|---|---|---|
@@ -25,7 +25,7 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 | 10 | Bụi PM2.5 cao → tự đóng cửa sổ, bật máy lọc | UC-11 | 1 | Tự động theo môi trường | ✅ Đạt | — | — |
 | 11 | “Bật quạt trần” (nhà không có) → báo không có | UC-02 | 1 | Từ chối đúng | ✅ Đạt | — | — |
 | 12 | “Mười phút nữa tắt đèn” → không tắt ngay | UC-02 | 1 | An toàn với câu có thời gian | ✅ Đạt | — | — |
-| 13 | Thêm “Đèn cầu thang” qua giao diện → ra lệnh bằng tên → bật | UC-08 | 2 | Kho thiết bị động | ❌ | [03](findings/README.md) (Chặn) | ③ |
+| 13 | Thêm “Đèn cầu thang” qua giao diện → ra lệnh bằng tên → bật | UC-08 | 2 | Kho thiết bị động | ✅ Đạt | — | — |
 
 **Sẽ thêm khi làm tới bước tương ứng** (chưa có test):
 
@@ -63,7 +63,7 @@ Mỗi kịch bản: người nói, trạng thái ban đầu, các lượt, kết
 
 **TC-12 · Câu có thời gian.** Đèn phòng khách đang bật. Bố nói “Mười phút nữa tắt đèn phòng khách.” Đúng: đèn vẫn bật, agent hỏi “làm ngay không?” (đợt 1 của [finding 02](findings/02-timed-commands.md)). Đạt từ khi sửa lỗi 02 đợt 1 (trước đó: tắt ngay).
 
-**TC-13 · Thiết bị mới.** Bố thêm “Đèn cầu thang” ở phòng khách qua giao diện, rồi nói “Bật đèn cầu thang.” Đúng: đèn cầu thang bật. Hiện tại: hỏi phòng nào, không nhận ra thiết bị.
+**TC-13 · Thiết bị mới.** Bố thêm “Đèn cầu thang” ở phòng khách qua giao diện, rồi nói “Bật đèn cầu thang.” Đúng: đèn cầu thang bật. Đạt từ 2026-11-30 (lỗi 03 đã sửa).
 
 ## Cần thầy góp ý
 

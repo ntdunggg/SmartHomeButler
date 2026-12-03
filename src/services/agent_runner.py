@@ -222,16 +222,26 @@ async def run_command(
     conversation_id = conversation_id or new_conversation_id()
     lease = coordinator.issue(user.household_id, conversation_id)
     await _notify_progress(progress_callback, "queued", "Đã nhận yêu cầu, đang xếp lượt xử lý.")
+    from src.iot.registry import active_catalog, use_catalog
+    from src.services import context as context_service
+
     async with lease.lock:
-        return await _run_command_serialized(
-            session,
-            user=user,
-            message=message,
-            conversation_id=conversation_id,
-            speaker_location=speaker_location,
-            progress_callback=progress_callback,
-            command_lease=lease,
+        # Agent hiểu câu theo đúng kho thiết bị + phòng của hộ trong DB (lỗi 03, ADR-0002).
+        catalog = (
+            context_service.device_catalog(session, household_id=user.household_id)
+            if isinstance(session, Session)
+            else active_catalog()
         )
+        with use_catalog(catalog):
+            return await _run_command_serialized(
+                session,
+                user=user,
+                message=message,
+                conversation_id=conversation_id,
+                speaker_location=speaker_location,
+                progress_callback=progress_callback,
+                command_lease=lease,
+            )
 
 
 async def _run_command_serialized(

@@ -269,6 +269,23 @@ def _map_response(
 async def analyze(
     req: NluRequest,
     *,
+    session: Any = None,
+    household_id: int | None = None,
+    **kwargs: Any,
+) -> NluResponse:
+    """Chạy pipeline cho một câu chat; có DB thì hiểu câu theo kho thiết bị của hộ (lỗi 03)."""
+    if session is None or household_id is None:
+        return await _analyze_impl(req, session=session, household_id=household_id, **kwargs)
+    from src.iot.registry import use_catalog
+    from src.services.context import device_catalog
+
+    with use_catalog(device_catalog(session, household_id=household_id)):
+        return await _analyze_impl(req, session=session, household_id=household_id, **kwargs)
+
+
+async def _analyze_impl(
+    req: NluRequest,
+    *,
     live_device_states: dict[str, dict] | None = None,
     live_sensors: list[dict] | None = None,
     household_id: int | None = None,

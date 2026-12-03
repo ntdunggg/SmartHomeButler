@@ -1,8 +1,8 @@
 # ADR-0002: Tầng thiết bị theo mô hình Home Assistant, kho thiết bị đọc từ DB
 
-- **Trạng thái:** Đề xuất
+- **Trạng thái:** Đã chấp nhận (thầy chốt phạm vi chỉ mô phỏng, 2026-11-30)
 - **Ngày:** 2026-11-08
-- **Người quyết định:** Nhóm G10, chờ thầy góp ý
+- **Người quyết định:** Nhóm G10, thầy duyệt phạm vi chỉ mô phỏng (2026-11-30)
 
 ## Bối cảnh
 

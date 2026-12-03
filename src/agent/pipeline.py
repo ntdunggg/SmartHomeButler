@@ -1212,7 +1212,7 @@ def _make_understand_node(deps: PipelineDeps):
                 presence_rooms=presence_rooms,
                 conversation_location=ctx.speaker_location,
                 ledger_room=prior_ledger.confirmed_facts.get("room"),
-                valid_rooms=ROOMS,
+                valid_rooms=tuple(ROOMS),
             )
             if deictic_room:
                 # VIẾT LẠI thành lệnh tường minh (Resolve, paper §3): BỎ cụm deixis (gỡ đại từ "đó/

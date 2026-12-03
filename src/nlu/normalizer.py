@@ -540,7 +540,7 @@ def analyze(
     # là ý chỉ định phòng có chủ đích → được phép gom cả-phòng. focus_room thì KHÔNG (chỉ ngầm).
     room_explicit = bool(rooms)
     own_room = speaker_private_room or speaker_home_room
-    if not rooms and own_room in ROOMS and _OWN_ROOM.search(view):
+    if not rooms and own_room is not None and own_room in ROOMS and _OWN_ROOM.search(view):
         rooms = (own_room,)
         room_explicit = True
         partial_rooms = ()
