@@ -13,6 +13,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 ## [Chưa phát hành]
 
 ### Thêm
+- **Màn hình luồng thực thi** (yêu cầu 2): tab **Luồng** trên giao diện hiển thị từng lệnh qua các bước câu nói → agent hiểu câu (luật hay LLM) → quyết định và lý do cho từng thiết bị → lệnh tới thiết bị (topic, payload, `request_id`) → thiết bị phản hồi (độ trễ) → kết quả → trả lời. Phản hồi `/agent/command` có trường mới `flow`; bus thiết bị ghi sự kiện qua `src/iot/flow.py` theo từng lượt, ở cả chế độ trong tiến trình và MQTT. Kịch bản TC-14 (thiết bị giả lập tự khai báo qua MQTT, điều khiển bằng lời, xem luồng) có test nghiệm thu.
 - **Giả lập thiết bị là tiến trình riêng qua MQTT** ([ADR-0010](decisions/0010-giao-thuc-mqtt-gia-lap.md), yêu cầu 2): `src/devicesim` tự giữ trạng thái và tự khai báo theo MQTT Discovery của Home Assistant; `MqttDeviceBus` (thay `MqttBus`) gửi lệnh kèm `request_id`, chờ xác nhận tối đa 2 giây, nghe Discovery để thêm thiết bị/phòng vào DB, nghe Last Will để đánh dấu offline; thiết bị thêm trên giao diện được giả lập tạo rồi tự khai báo về. Mỗi bước sinh sự kiện luồng cho màn hình luồng. Chạy: `make broker`, `make sim`, `make run-mqtt`. Mặc định vẫn là bus trong tiến trình. 8 test giao thức, có 1 test qua Mosquitto thật.
 - Danh mục use case demo `docs/kich-ban-kiem-thu.md` (13 use case có test, 3 use case cho bước ③–⑤), thầy đã duyệt ngày 2026-11-23. Mỗi use case là một test nghiệm thu qua API thật trong `tests/test_usecases/`; use case hỏng do lỗi đã biết được đánh dấu `xfail(strict=True)` kèm mã lỗi, tự báo khi lỗi được sửa.
 - Bộ khung đánh giá `evals/` với giao thức khách quan được ép bằng code: tách `dev`/`holdout` tất định, holdout chỉ chạy một lần và ghi sổ, manifest ghi đủ cấu hình, chạy nhiều lần, báo cáo mọi ca sai. Lỗi hạ tầng (hết quota) không bị chấm là sai. Lệnh `make eval-smoke`. Xem [ADR-0003](decisions/0003-giao-thuc-danh-gia.md).
@@ -48,6 +49,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - `docs/architecture.md` ghi sai rằng luồng duyệt dùng LangGraph `interrupt()`. Thực tế yêu cầu duyệt lưu trong DB và được kiểm tra lại toàn bộ trước khi thực thi.
 
 ### Đo lường
+- **Kịch bản demo 12/14 đạt** sau khi thêm TC-14 (yêu cầu 2) và nó đạt; hai kịch bản còn hỏng: TC-07 (lỗi 12, bước ⑤), TC-09 (lỗi 13). `make test` 1230 đạt, 2 xfail.
 - **Sau khi sửa lỗi 03: kịch bản demo 11/13 đạt** (trước 10/13; TC-13 đạt). `ha_vi` dev giữ 72.2% (`evals/results/20261130T145625Z_ha_vi_dev_rules/`), `timed` dev 100%.
 - **Sau khi sửa lỗi 05: `ha_vi` dev 70.5% → 72.2%** (`evals/results/20261130T142730Z_ha_vi_dev_rules/`): 4 ca nhóm/“ở đây” đúng thêm; 1 ca “mở khóa cửa chính trong bếp” chuyển sang hỏi lại vì khoá cửa chính của nhà mẫu không ở bếp (an toàn hơn, giữ nguyên kỳ vọng bộ đo). Kịch bản demo giữ 10/13; `timed` dev 100%.
 - **Sau khi sửa lỗi 01: kịch bản demo 10/13 đạt** (trước 9/13; TC-04 đạt). Từ đèn 80%: “một chút / không nói / nhiều” 70/70/70% → 65/50/30%; “giảm thêm chút” 30% → 65%; nhiệt độ từ 26°C 24/24/24 → 25/24/23. `ha_vi` dev giữ 70.5% (`evals/results/20261124T081140Z_ha_vi_dev_rules/`). Bảng đầy đủ trong finding 01 mục 6.

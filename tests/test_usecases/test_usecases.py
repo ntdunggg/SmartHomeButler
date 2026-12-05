@@ -210,3 +210,38 @@ async def test_tc13_thiet_bi_moi_dieu_khien_duoc(client, login):
 
     await _send(client, bo, "Bật đèn cầu thang.")
     assert (await _state(client, bo, slug))["power"] == "on"
+
+
+# --- TC-14 ------------------------------------------------------------------------
+async def test_tc14_thiet_bi_gia_lap_tu_khai_bao_qua_mqtt(client, login):
+    """Yêu cầu 2: thiết bị giả lập tự khai báo qua MQTT → có trên giao diện → điều khiển được
+    bằng lời; phản hồi mang luồng thực thi có lệnh MQTT và xác nhận của thiết bị."""
+    import asyncio
+
+    from src.devicesim.node import SimulatorNode
+    from src.domain.enums import Capability, DeviceType, RiskLevel
+    from src.iot import factory
+    from src.iot import mqtt_protocol as proto
+    from src.iot.mqtt_device_bus import MqttDeviceBus
+    from src.iot.registry import DEMO_DEVICE_SPECS, DeviceSpec
+
+    balcony = DeviceSpec(slug="den_ban_cong", name="Đèn ban công", room="Ban công", device_type=DeviceType.LIGHT,
+                         risk_level=RiskLevel.NORMAL, capabilities=(Capability.ON_OFF, Capability.BRIGHTNESS),
+                         initial_state={"power": "off", "brightness": 0})
+    broker = proto.InProcessBroker()
+    bus = MqttDeviceBus(transport_factory=broker.client, timeout=0.5)
+    await bus.start()
+    node = SimulatorNode(1, (*DEMO_DEVICE_SPECS, balcony))
+    node.start(broker.client())
+    for _ in range(5):
+        await asyncio.sleep(0)
+    factory.set_bus(bus)
+
+    bo = await login("bo")
+    assert (await _state(client, bo, "den_ban_cong"))["power"] == "off"   # có trên giao diện
+    body = await _send(client, bo, "Bật đèn ban công.")
+    assert node.state_of("den_ban_cong")["power"] == "on"                 # thiết bị ảo đổi thật
+    stages = {s["stage"]: s for s in body["flow"]}
+    assert stages["device_command"]["transport"] == "mqtt"
+    assert stages["device_ack"]["ok"] is True
+    await bus.stop()

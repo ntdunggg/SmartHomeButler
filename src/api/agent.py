@@ -16,6 +16,7 @@ from src.core.permissions import resolve_access
 from src.db.session import session_scope
 from src.domain.enums import ActionStatus, Role, SuggestionKind
 from src.domain.models import Approval, Device, Habit, User
+from src.iot import flow
 from src.memory.habits import NewHabitCandidate, commit_new_habit, mark_triggered, record_habit_rejection, snooze
 from src.models.schemas import (
     ApprovalDecision,
@@ -38,6 +39,7 @@ from src.services.agent_execution import ExecutionContext, agent_execution
 from src.services.agent_jobs import jobs
 from src.services.approval_guard import ApprovalCheckCode, check_approval, expire_approval
 from src.services.automation import Suggestion, registry
+from src.services.flow_view import build_flow
 from src.services.nlu_gateway import NluRequest, NluResponse, analyze
 
 router = APIRouter(prefix="/agent", tags=["agent"])
@@ -147,7 +149,7 @@ def _to_approval_out(approval: Approval) -> ApprovalOut:
     )
 
 
-def _to_command_response(result: dict) -> CommandResponse:
+def _to_command_response(result: dict, flow_steps: list[dict] | None = None) -> CommandResponse:
     state = result["state"]
     # Sau khi thực thi, "executed" mới là danh sách có kết quả; trước đó dùng "plan"
     steps = state.get("executed") or state.get("plan") or []
@@ -166,27 +168,27 @@ def _to_command_response(result: dict) -> CommandResponse:
         pending_approval=_to_approval_out(result["approval"]) if result.get("approval") else None,
         execution_id=result.get("execution_id"),
         diagnostics=state.get("diagnostics") or {},
+        flow=flow_steps or [],
     )
 
 
 @router.post("/command", response_model=CommandResponse)
 async def command(payload: CommandRequest, user: CurrentUser, session: DbSession) -> CommandResponse:
     """Gửi một câu lệnh tiếng Việt cho agent."""
-    result = await agent_runner.run_command(
-        session,
-        user=user,
-        message=payload.message,
-        conversation_id=payload.conversation_id,
-        speaker_location=payload.speaker_location,
-    )
-    if result.get("approval"):
-        return _to_command_response(result)
-
+    with flow.collect() as events:
+        result = await agent_runner.run_command(
+            session,
+            user=user,
+            message=payload.message,
+            conversation_id=payload.conversation_id,
+            speaker_location=payload.speaker_location,
+        )
     state = result["state"]
-    if not state.get("response_vi"):
+    if not result.get("approval") and not state.get("response_vi"):
         # Không nên xảy ra, nhưng thà trả câu xin lỗi còn hơn trả chuỗi rỗng
         state["response_vi"] = "Xin lỗi, tôi chưa xử lý được yêu cầu này."
-    return _to_command_response(result)
+    steps = build_flow(message=payload.message, speaker_location=payload.speaker_location, result=result, events=events)
+    return _to_command_response(result, steps)
 
 
 async def _run_command_job(job_id: str, *, user_id: int, payload: CommandRequest) -> None:
@@ -205,15 +207,18 @@ async def _run_command_job(job_id: str, *, user_id: int, payload: CommandRequest
                     {"type": "agent_progress", "job_id": job_id, **event},
                 )
 
-            result = await agent_runner.run_command(
-                session,
-                user=user,
-                message=payload.message,
-                conversation_id=payload.conversation_id,
-                speaker_location=payload.speaker_location,
-                progress_callback=progress,
-            )
-            response = _to_command_response(result).model_dump(mode="json")
+            with flow.collect() as events:
+                result = await agent_runner.run_command(
+                    session,
+                    user=user,
+                    message=payload.message,
+                    conversation_id=payload.conversation_id,
+                    speaker_location=payload.speaker_location,
+                    progress_callback=progress,
+                )
+            steps = build_flow(message=payload.message, speaker_location=payload.speaker_location,
+                               result=result, events=events)
+            response = _to_command_response(result, steps).model_dump(mode="json")
             jobs.complete(job_id, response)
             await ws.notify_agent_event(
                 user.household_id,

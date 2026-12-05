@@ -56,7 +56,7 @@ Hiện trạng: **Tốt** · **Một phần** · **Có lỗi** · **Chưa có**.
 | Thiết bị | Kho thiết bị, xác định thiết bị | `src/iot/registry.py` (`use_catalog`), `services/context.device_catalog` | Tốt | Finding 03 đã sửa (TC-13 đạt); lỗi phạm vi lệnh nhóm (05) đã sửa | P15, P9 | Registry trong DB là nguồn duy nhất (ADR-0002) |
 | | Template chức năng | `src/domain/action_registry.py` | Một phần | — | P15, P2, P9 | Template theo loại / model |
 | | Thực thi và xác nhận sau lệnh | `services/agent_execution.py:641-691` | Một phần | Chưa có test `VERIFY_MISMATCH` | P6, P5 | Cố ý gây lỗi để đo (mục 3, #5) |
-| | Giả lập và kết nối | `src/devicesim/`, `src/iot/mqtt_device_bus.py`, `mqtt_protocol.py`, `api/ws.py` | Tốt (chưa có màn hình luồng) | test `test_mqtt_simulator.py` (8, có Mosquitto thật) | P6, P2, P15 | Tiến trình riêng qua MQTT Discovery |
+| | Giả lập và kết nối | `src/devicesim/`, `src/iot/mqtt_device_bus.py`, `mqtt_protocol.py`, `api/ws.py` | Tốt | test `test_mqtt_simulator.py` (8, có Mosquitto thật), TC-14; tab Luồng | P6, P2, P15 | Tiến trình riêng qua MQTT Discovery |
 | An toàn | Phân quyền, duyệt, khoá trẻ em, thông báo | `core/permissions.py:66`, `api/childlock.py`, `api/notifications.py` | Tốt | test `test_permissions.py`, `test_approval_lifecycle.py` | P6 | Agent Safety có quyền phủ quyết |
 | | Phát hiện xung đột | `agent/planning/conflict.py` | Một phần | Chỉ bắt đúng cùng giờ, chỉ cảnh báo | P12, P13, P14 | Agent hoà giải (ADR-0006) |
 | | Chống prompt injection, mã hoá | `nlu/prompts.py:55-108`, `core/security.py` | Tốt (cơ bản) | test `test_prompt_injection.py` (12) | P23 | Bộ tấn công gián tiếp (mục 3, #8) |

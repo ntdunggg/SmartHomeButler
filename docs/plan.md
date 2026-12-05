@@ -30,7 +30,7 @@ Khi xong một việc: đánh dấu ở đây, cập nhật `roadmap.md`, ghi `C
 Bước quan trọng nhất: nó định nghĩa “chạy đúng” và quyết định lỗi nào là *Chặn*.
 
 - [x] Chọn use case: 13 use case có test + 3 use case cho bước ③–⑤ → [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md).
-- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 11/13 đạt**; 2 cái hỏng do lỗi 12, 13 (đánh dấu `xfail(strict=True)`).
+- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 12/14 đạt** (thêm TC-14 cho yêu cầu 2); 2 cái hỏng do lỗi 12, 13 (đánh dấu `xfail(strict=True)`).
 - [x] Rà sổ lỗi: lỗi 01 lên **Chặn** (TC-04); ghi thêm lỗi 11 (Cao), 12 (Chặn, bước ⑤), 13.
 - [x] **Thầy đã duyệt danh sách** (2026-11-23, tài liệu `docs/gui-thay/dac-ta-use-case.md`).
 - [ ] Bộ câu biến thể cho từng use case (`evals/datasets/usecases.jsonl`, 5–10 cách nói) để tính độ chính xác theo use case — làm cùng bước ④.
@@ -69,7 +69,7 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
 - [x] **Lỗi 03** (Chặn, TC-13; xong 2026-11-30, nhánh `fix/03-device-registry-db`): kho thiết bị + phòng đọc từ DB theo từng lượt ([ADR-0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md)); TC-13 đạt, kịch bản 10/13 → 11/13. Chi tiết: [finding 03](findings/03-device-registry-db.md).
 - [x] Giả lập thành tiến trình riêng, nói chuyện qua MQTT, tự khai báo bằng MQTT Discovery (xong 2026-12-03, nhánh `feat/mqtt-simulator`, [ADR-0010](decisions/0010-giao-thuc-mqtt-gia-lap.md)): `make broker`, `make sim`, `make run-mqtt`; lệnh chờ xác nhận theo `request_id`; thiết bị thêm trên giao diện được giả lập tạo rồi tự khai báo về.
-- [ ] Màn hình luồng thực thi cho từng lệnh: câu nói → agent xử lý → quyết định và lý do → lệnh MQTT → trạng thái phản hồi → xác nhận.
+- [x] Màn hình luồng thực thi cho từng lệnh: câu nói → agent xử lý → quyết định và lý do → lệnh MQTT → trạng thái phản hồi → xác nhận (xong 2026-12-03, nhánh `feat/flow-screen`): tab **Luồng** trên giao diện; phản hồi `/agent/command` có trường `flow`; TC-14 đạt.
 - [ ] Đo lại `ha_vi` với nhà mẫu gốc của HA (không ánh xạ): chênh lệch là bằng chứng cho việc sửa kho thiết bị.
 
 ## ④ Tab thống kê độ chính xác (yêu cầu 3)

@@ -239,6 +239,9 @@ class CommandResponse(BaseModel):
         default=None, description="ID của lần thực thi phục vụ feedback & RL credit assignment"
     )
     diagnostics: dict[str, Any] = Field(default_factory=dict)
+    # Luồng thực thi từng bước cho màn hình luồng (yêu cầu 2): câu nói → hiểu câu → quyết định
+    # → lệnh tới thiết bị (topic, payload) → xác nhận → kết quả → trả lời.
+    flow: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class CommandJobAccepted(BaseModel):

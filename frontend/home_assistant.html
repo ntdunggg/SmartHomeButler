@@ -1618,6 +1618,27 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   color: var(--text);
 }
 .pf-sub { font-size: 13px; color: var(--text-muted); margin-left: auto; }
+/* Luồng thực thi */
+.flow-empty { color: var(--text-muted); font-size: 14px; line-height: 1.6; max-width: 640px; }
+.flow-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
+.flow-card-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 12px; }
+.flow-card-msg { font-weight: 600; color: var(--text); font-size: 15px; }
+.flow-card-meta { margin-left: auto; font-size: 12px; color: var(--text-dim); }
+.flow-steps { list-style: none; margin: 0; padding: 0 0 0 6px; border-left: 2px solid var(--glass-border-strong); }
+.flow-step { position: relative; padding: 0 0 12px 18px; }
+.flow-step:last-child { padding-bottom: 0; }
+.flow-dot { position: absolute; left: -7px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-dim); border: 2px solid var(--bg); }
+.flow-step.ok .flow-dot { background: var(--green); }
+.flow-step.bad .flow-dot { background: var(--red); }
+.flow-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.flow-stage { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); min-width: 78px; }
+.flow-title { font-size: 14px; color: var(--text); }
+.flow-detail { font-size: 13px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; overflow-wrap: anywhere; }
+.flow-chip { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--glass2); color: var(--text-muted); }
+.flow-chip.mqtt { background: var(--accent-dim); color: var(--accent); }
+.flow-latency { font-size: 12px; color: var(--amber); }
+.flow-topic { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--text); background: var(--glass2); padding: 2px 8px; border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.flow-payload { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); background: rgba(0,0,0,0.25); border-radius: var(--radius-sm); padding: 8px 10px; overflow-x: auto; max-width: 100%; }
 
 .pf-section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
 .pf-section-lbl {
@@ -3181,6 +3202,16 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
         <path d="M17 5.3A2.8 2.8 0 0 1 17 11"/>
       </svg>
       <span>Hồ sơ</span>
+    </button>
+    <button class="page-tab" type="button" data-page="flow" onclick="window._setMainPage('flow')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="5" cy="6" r="2"/>
+        <circle cx="19" cy="12" r="2"/>
+        <circle cx="5" cy="18" r="2"/>
+        <path d="M7 6h4a4 4 0 0 1 4 4v0"/>
+        <path d="M7 18h4a4 4 0 0 0 4-4v0"/>
+      </svg>
+      <span>Luồng</span>
     </button>
     <button class="page-tab" type="button" data-page="management" onclick="window._setMainPage('management')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -6263,6 +6294,64 @@ function renderFullPage(pageKey) {
   if (pageKey === 'devices') renderDevicesPage();
   else if (pageKey === 'profile') renderProfilePageLegacy();
   else if (pageKey === 'management') renderManagementPageLegacy();
+  else if (pageKey === 'flow') renderFlowPage();
+}
+
+// ── LUỒNG THỰC THI (yêu cầu 2): câu nói → hiểu câu → quyết định → lệnh tới thiết bị → xác nhận ──
+const flowHistory = [];   // các lệnh gần nhất trong phiên này, mới nhất trước
+const FLOW_HISTORY_MAX = 20;
+
+function rememberFlow(message, res) {
+  if (!res || !Array.isArray(res.flow) || !res.flow.length) return;
+  flowHistory.unshift({ message, at: new Date(), latency: res.latency_ms, steps: res.flow });
+  if (flowHistory.length > FLOW_HISTORY_MAX) flowHistory.length = FLOW_HISTORY_MAX;
+  if (currentMainPage === 'flow') renderFlowPage();
+}
+
+const FLOW_STAGE_LABEL = {
+  utterance: 'Câu nói', understanding: 'Hiểu câu', decision: 'Quyết định',
+  device_command: 'Lệnh MQTT', device_ack: 'Thiết bị', result: 'Kết quả', reply: 'Trả lời',
+};
+
+function flowStepHTML(step) {
+  const state = step.ok === true ? 'ok' : step.ok === false ? 'bad' : 'neutral';
+  const payload = step.payload !== undefined && step.payload !== null
+    ? `<pre class="flow-payload">${escapeHtml(JSON.stringify(step.payload, null, 2))}</pre>` : '';
+  const topic = step.topic ? `<code class="flow-topic">${escapeHtml(step.topic)}</code>` : '';
+  const latency = step.latency_ms != null ? `<span class="flow-latency">${step.latency_ms} ms</span>` : '';
+  const transport = step.transport === 'mqtt' ? '<span class="flow-chip mqtt">MQTT</span>'
+    : step.transport === 'in_process' ? '<span class="flow-chip">Trong tiến trình</span>' : '';
+  return `<li class="flow-step ${state}">
+    <span class="flow-dot"></span>
+    <div class="flow-body">
+      <div class="flow-row"><span class="flow-stage">${escapeHtml(FLOW_STAGE_LABEL[step.stage] || step.stage)}</span>
+        <span class="flow-title">${escapeHtml(step.title_vi || '')}</span>${transport}${latency}</div>
+      ${step.detail_vi ? `<div class="flow-detail">${escapeHtml(step.detail_vi)}</div>` : ''}
+      ${topic}${payload}
+    </div>
+  </li>`;
+}
+
+function renderFlowPage() {
+  const pf = document.getElementById('pageFull');
+  let html = `<div class="pf-head">
+    <span class="pf-title">Luồng thực thi</span>
+    <span class="pf-sub">${flowHistory.length} lệnh gần nhất trong phiên này</span>
+  </div>`;
+  if (!flowHistory.length) {
+    html += `<div class="flow-empty">Chưa có lệnh nào. Gõ một câu ở ô chat của trang Home
+      (ví dụ “Đặt đèn chùm phòng khách 40%”) rồi quay lại đây để xem từng bước:
+      câu nói → agent hiểu câu → quyết định và lý do → lệnh gửi tới thiết bị qua MQTT → thiết bị xác nhận → kết quả.</div>`;
+  } else {
+    html += flowHistory.map((item, idx) => `<section class="flow-card">
+      <header class="flow-card-head">
+        <span class="flow-card-msg">“${escapeHtml(item.message)}”</span>
+        <span class="flow-card-meta">${item.at.toLocaleTimeString('vi-VN')} · ${item.latency ?? '--'} ms</span>
+      </header>
+      <ol class="flow-steps">${item.steps.map(flowStepHTML).join('')}</ol>
+    </section>`).join('');
+  }
+  pf.innerHTML = html;
 }
 
 // ── THREE.JS SETUP ──────────────────────────────────────────
@@ -7451,6 +7540,7 @@ window._sendAgentMessage = async () => {
 
   try {
     const res = await API.agentCommand(text, agentConversationId);
+    rememberFlow(text, res);
     document.getElementById(thinkingId)?.remove();
     agentConversationId = res.conversation_id || agentConversationId;
 

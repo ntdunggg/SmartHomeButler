@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 
 from sqlalchemy import select
 
 from src.core.errors import NotFoundError
 from src.db.session import session_scope
 from src.domain.models import Device
+from src.iot import flow
 from src.iot.bus import CommandResult, DeviceBus, StateHandler
 from src.iot.registry import spec_from_device
 from src.iot.simulator import apply_command
@@ -56,6 +58,9 @@ class InMemoryBus(DeviceBus):
         action = payload.get("action", "")
         params = payload.get("params") or {}
 
+        started = time.perf_counter()
+        flow.record("device_command", transport="in_process", slug=slug, topic="",
+                    payload={"action": action, "params": params})
         # Khoá để hai lệnh song song lên cùng thiết bị không ghi đè lẫn nhau
         async with self._lock:
             await asyncio.sleep(self._latency)
@@ -73,6 +78,9 @@ class InMemoryBus(DeviceBus):
                 new_state = dict(result.state)
                 detail = result.detail
 
+        flow.record("device_ack", transport="in_process", slug=slug, topic="", ok=True,
+                    payload={"state": new_state, "detail": detail},
+                    latency_ms=round((time.perf_counter() - started) * 1000, 1))
         await self._notify(slug, new_state)
         return CommandResult(ok=True, state=new_state, detail=detail)
 

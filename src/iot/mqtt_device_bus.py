@@ -29,6 +29,7 @@ from src.config import get_settings
 from src.core.errors import NotFoundError
 from src.db.session import session_scope
 from src.domain.models import Device, Household, Room
+from src.iot import flow
 from src.iot import mqtt_protocol as proto
 from src.iot.bus import CommandResult, DeviceBus, StateHandler, command_topic, state_topic
 from src.iot.memory_bus import InMemoryBus
@@ -259,6 +260,12 @@ class MqttDeviceBus(DeviceBus):
         if started is not None:
             event["latency_ms"] = round((time.perf_counter() - started) * 1000, 1)
         self.recent_traces.append(event)
+        stage_for_flow = {"command_sent": "device_command", "ack": "device_ack", "timeout": "device_timeout"}.get(stage)
+        if stage_for_flow is not None:
+            extra = {"latency_ms": event["latency_ms"]} if "latency_ms" in event else {}
+            ok = bool(payload.get("ok", True)) if isinstance(payload, dict) and stage == "ack" else stage != "timeout"
+            flow.record(stage_for_flow, transport="mqtt", slug=slug, topic=topic, payload=payload,
+                        request_id=request_id, ok=ok, **extra)
         for handler in list(self._trace_handlers):
             try:
                 handler(event)
