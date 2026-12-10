@@ -50,7 +50,7 @@ Mỗi dòng một ca. Dòng trống và dòng bắt đầu bằng `#` bị bỏ 
 ```
 
 Hội thoại nhiều lượt dùng `"turns": [{"text": ...}, {"text": ..., "expect": {...}}]`; chỉ lượt có `expect` được chấm.
-Trường tuỳ chọn: `state` (trạng thái thiết bị ban đầu), `role` (mặc định `owner`), `now` (ISO 8601), `split`.
+Trường tuỳ chọn: `state` (trạng thái thiết bị ban đầu), `role` (mặc định `owner`), `now` (ISO 8601), `split`, `house` (nhà riêng của ca: `{"rooms": [...], "devices": [{slug, name, room, device_type}]}`; bộ đo đặt nó làm danh mục thiết bị khi chạy ca, xem ADR-0011).
 
 `expect` hỗ trợ:
 - `outcome`: một giá trị hoặc danh sách giá trị chấp nhận được (`candidate_plan`, `clarification`, `cancelled`, `answer`, `no_action`).

@@ -48,6 +48,9 @@ class Case:
     role: str = "owner"
     now: str = DEFAULT_NOW
     split: str | None = None  # None = suy từ id
+    # Nhà riêng của ca (ADR-0011): {"rooms": [...], "devices": [{slug, name, room, device_type}]}.
+    # None = nhà mẫu của SmartHomeButler.
+    house: dict[str, Any] | None = None
 
 
 def parse_case(raw: dict[str, Any]) -> Case:
@@ -73,6 +76,7 @@ def parse_case(raw: dict[str, Any]) -> Case:
         role=str(raw.get("role", "owner")),
         now=str(raw.get("now", DEFAULT_NOW)),
         split=split,
+        house=dict(raw["house"]) if raw.get("house") else None,
     )
 
 

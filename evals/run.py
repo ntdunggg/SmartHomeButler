@@ -97,7 +97,36 @@ class ProviderUnavailableError(RuntimeError):
     lượt đo, không ghi ca này, để ``--resume`` chạy lại sau."""
 
 
+def _house_catalog(house: dict[str, Any]) -> Any:
+    """Nhà riêng của ca → danh mục thiết bị (ADR-0011). Khả năng, mức rủi ro, trạng thái đầu lấy
+    từ khuôn của loại thiết bị; tên gọi là chính tên thiết bị (như thiết bị người dùng tự thêm)."""
+    from dataclasses import replace
+
+    from src.domain.enums import DeviceType
+    from src.iot.registry import DeviceCatalog, aliases_from_name, template_for
+
+    specs = []
+    for dev in house.get("devices") or []:
+        template = template_for(DeviceType(dev["device_type"]))
+        if template is None:
+            continue
+        specs.append(replace(template, slug=dev["slug"], name=dev["name"], room=dev.get("room") or "",
+                             aliases=aliases_from_name(dev["name"]), semantic_roles=frozenset()))
+    return DeviceCatalog.of(specs, house.get("rooms") or [])
+
+
 def _run_case(case: protocol.Case, *, run: int, tag: str, model_client: Any, min_interval: float) -> dict[str, Any]:
+    if case.house:
+        from src.iot.registry import use_catalog
+
+        with use_catalog(_house_catalog(case.house)):
+            return _run_case_in_house(case, run=run, tag=tag, model_client=model_client, min_interval=min_interval)
+    return _run_case_in_house(case, run=run, tag=tag, model_client=model_client, min_interval=min_interval)
+
+
+def _run_case_in_house(
+    case: protocol.Case, *, run: int, tag: str, model_client: Any, min_interval: float
+) -> dict[str, Any]:
     from src.agent.pipeline import PipelineDeps
     from src.services.pipeline_bridge import reason
 

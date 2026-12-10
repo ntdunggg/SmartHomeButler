@@ -33,3 +33,4 @@ Sửa lỗi hay thêm tính năng nhỏ thì chỉ cần ghi trong [`CHANGELOG`]
 | [0008](0008-uu-tien-theo-yeu-cau-cua-thay.md) | Ưu tiên theo 4 yêu cầu của thầy; chỉ sửa ngay lỗi an toàn hoặc chặn demo; mọi lỗi phải ghi sổ | Đã chấp nhận | 2026-11-08 |
 | [0009](0009-truong-pending-timed.md) | Câu hỏi "làm ngay không?" của lệnh có thời gian lưu trong trường riêng `pending_timed`, không dùng chung `pending_clarification` | Đã chấp nhận | 2026-11-23 |
 | [0010](0010-giao-thuc-mqtt-gia-lap.md) | Giả lập thiết bị là tiến trình riêng, nói chuyện với backend qua MQTT (Discovery, xác nhận theo `request_id`) | Đã chấp nhận | 2026-12-03 |
+| [0011](0011-ha-vi-khong-anh-xa.md) | Bộ đo `ha_vi_native`: câu của HA giữ nguyên, mỗi file test là một nhà riêng (không ánh xạ) | Đã chấp nhận | 2026-12-10 |

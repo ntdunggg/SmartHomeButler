@@ -18,7 +18,7 @@ Trạng thái: ✅ xong · 🔄 đang làm · ⏳ chưa bắt đầu.
 | Nền | Kết nối LLM, bộ khung đo, số nền `ha_vi` 67.6% (chỉ luật) | 3 | ✅ | [0003](decisions/0003-giao-thuc-danh-gia.md), [0005](decisions/0005-mo-hinh-ngon-ngu.md) |
 | ① | Chốt use case demo, thầy duyệt, viết thành test nghiệm thu | 1 | ✅ 13 use case + test nghiệm thu, thầy đã duyệt 2026-11-23; 12/14 đạt ([kich-ban-kiem-thu.md](kich-ban-kiem-thu.md)) | [0008](decisions/0008-uu-tien-theo-yeu-cau-cua-thay.md) |
 | ② | Sửa lỗi an toàn (02, 05, 11) và lỗi chặn use case (01) | 1 | ✅ Xong 2026-11-30: lỗi 02/14, 11, 17, 01, 05; kịch bản 7/13 → 10/13 | [sổ lỗi](findings/README.md), [0007](decisions/0007-buoc-nhay-tuong-doi.md) |
-| ③ | Kho thiết bị đọc từ DB (lỗi 03); giả lập qua MQTT; màn hình luồng | 2 | 🔄 Lỗi 03 xong 2026-11-30 (11/13); giả lập MQTT và màn hình luồng xong 2026-12-03 (TC-14 đạt, 12/14); còn đo lại `ha_vi` với nhà mẫu gốc của HA | [0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md) |
+| ③ | Kho thiết bị đọc từ DB (lỗi 03); giả lập qua MQTT; màn hình luồng | 2 | ✅ Xong 2026-12-10: lỗi 03, giả lập MQTT, màn hình luồng (12/14); `ha_vi` không ánh xạ ngang bản ánh xạ | [0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md) |
 | ④ | Tab thống kê độ chính xác (offline + online) | 3 | ⏳ | [0003](decisions/0003-giao-thuc-danh-gia.md) |
 | ⑤ | Tổ chức lại thành 8 agent, agent hoà giải | 4 | ⏳ | [0004](decisions/0004-multi-agent.md), [0006](decisions/0006-hoa-giai-xung-dot.md) |
 

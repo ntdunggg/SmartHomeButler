@@ -522,7 +522,7 @@ def use_catalog(catalog: DeviceCatalog) -> Iterator[DeviceCatalog]:
         _ACTIVE_CATALOG.reset(token)
 
 
-def _aliases_from_name(name: str) -> tuple[str, ...]:
+def aliases_from_name(name: str) -> tuple[str, ...]:
     from src.agent.text import strip_diacritics
 
     lowered = " ".join(name.lower().split())
@@ -549,7 +549,7 @@ def catalog_from_rows(rows: Iterable[Any], *, rooms: Iterable[str] | None = None
         if demo is not None:
             spec = replace(spec, aliases=demo.aliases, semantic_roles=demo.semantic_roles)
         else:
-            spec = replace(spec, aliases=_aliases_from_name(spec.name))
+            spec = replace(spec, aliases=aliases_from_name(spec.name))
         specs.append(spec)
     return DeviceCatalog.of(specs, rooms)
 

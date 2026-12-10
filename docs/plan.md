@@ -70,7 +70,7 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 - [x] **Lỗi 03** (Chặn, TC-13; xong 2026-11-30, nhánh `fix/03-device-registry-db`): kho thiết bị + phòng đọc từ DB theo từng lượt ([ADR-0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md)); TC-13 đạt, kịch bản 10/13 → 11/13. Chi tiết: [finding 03](findings/03-device-registry-db.md).
 - [x] Giả lập thành tiến trình riêng, nói chuyện qua MQTT, tự khai báo bằng MQTT Discovery (xong 2026-12-03, nhánh `feat/mqtt-simulator`, [ADR-0010](decisions/0010-giao-thuc-mqtt-gia-lap.md)): `make broker`, `make sim`, `make run-mqtt`; lệnh chờ xác nhận theo `request_id`; thiết bị thêm trên giao diện được giả lập tạo rồi tự khai báo về.
 - [x] Màn hình luồng thực thi cho từng lệnh: câu nói → agent xử lý → quyết định và lý do → lệnh MQTT → trạng thái phản hồi → xác nhận (xong 2026-12-03, nhánh `feat/flow-screen`): tab **Luồng** trên giao diện; phản hồi `/agent/command` có trường `flow`; TC-14 đạt.
-- [ ] Đo lại `ha_vi` với nhà mẫu gốc của HA (không ánh xạ): chênh lệch là bằng chứng cho việc sửa kho thiết bị.
+- [x] Đo lại `ha_vi` không ánh xạ (xong 2026-12-10, nhánh `feat/ha-vi-native`, [ADR-0011](decisions/0011-ha-vi-khong-anh-xa.md)): HA tiếng Việt không có nhà mẫu chung, nên đo trên 39 file tự khai báo thiết bị, mỗi file một nhà. Dev 67.3%; trên 74 câu chung, có ánh xạ 52 đúng, không ánh xạ 53 đúng.
 
 ## ④ Tab thống kê độ chính xác (yêu cầu 3)
 
