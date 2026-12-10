@@ -67,7 +67,7 @@ Hiện trạng: **Tốt** · **Một phần** · **Có lỗi** · **Chưa có**.
 | | Hẹn giờ, trigger do người dùng đặt | — | Chưa có | Finding 02 | P5, P16, P22 | Điều kiện có cấu trúc, không để LLM viết code |
 | Năng lượng | Ước lượng điện, tối ưu theo tải | `services/power_usage.py`, node `energy_optimizer` | Tốt | test `test_energy_optimizer.py` (8) | P7, P8, P13 | So với lời giải tối ưu (mục 3, #10) |
 | Đánh giá | Lịch sử, đo thời gian từng bước | `api/history.py`, `services/audit.py`, `pipeline.py:2324` | Một phần | — | P6 | Màn hình luồng thực thi |
-| | Thống kê độ chính xác | `evals/` | Một phần | Bộ đo đã có; `ha_vi` 67.6% | P8, P3, P12, P1, P2 | Tab thống kê online + offline |
+| | Thống kê độ chính xác | `evals/`, `services/stats.py`, tab Thống kê | Tốt | `ha_vi` 72.2%, `ha_vi_native` 67.3%; online: đúng ý người dùng, chỉnh tay, hỏi lại; TC-15 | P8, P3, P12, P1, P2 | Tab thống kê online + offline |
 
 ## 3. Số liệu tự đo được
 

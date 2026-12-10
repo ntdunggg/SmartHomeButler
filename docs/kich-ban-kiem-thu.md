@@ -9,7 +9,7 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 
 ## Tổng quan
 
-**Hiện tại: 12/14 kịch bản đạt** (13 test, vì TC-01 có 2 test; cập nhật 2026-12-03: thêm TC-14 cho yêu cầu 2). 2 kịch bản hỏng vì 2 lỗi đã ghi sổ; tất cả hỏng đúng ở điều kiện nghiệm thu, không phải do test.
+**Hiện tại: 13/15 kịch bản đạt** (14 test, vì TC-01 có 2 test; cập nhật 2026-12-10: thêm TC-15 cho yêu cầu 3). 2 kịch bản hỏng vì 2 lỗi đã ghi sổ; tất cả hỏng đúng ở điều kiện nghiệm thu, không phải do test.
 
 | TC | Kịch bản | Use case | Yêu cầu của thầy | Thể hiện | Trạng thái | Lỗi chặn | Sửa ở bước |
 |---|---|---|---|---|---|---|---|
@@ -27,12 +27,12 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 | 12 | “Mười phút nữa tắt đèn” → không tắt ngay | UC-02 | 1 | An toàn với câu có thời gian | ✅ Đạt | — | — |
 | 13 | Thêm “Đèn cầu thang” qua giao diện → ra lệnh bằng tên → bật | UC-08 | 2 | Kho thiết bị động | ✅ Đạt | — | — |
 | 14 | Thiết bị giả lập tự khai báo qua MQTT → xuất hiện trên giao diện → điều khiển được bằng lời; xem luồng thực thi của lệnh | UC-17, UC-18 | 2 | Giả lập qua MQTT, màn hình luồng | ✅ Đạt | — | — |
+| 15 | Xem tab thống kê: độ chính xác theo bộ đo và theo mong muốn người dùng (phản hồi, chỉnh tay) | UC-19 | 3 | Tab thống kê | ✅ Đạt | — | — |
 
 **Sẽ thêm khi làm tới bước tương ứng** (chưa có test):
 
 | TC | Kịch bản | Use case | Yêu cầu | Bước |
 |---|---|---|---|---|
-| 15 | Xem tab thống kê: độ chính xác theo bộ đo và theo phản hồi người dùng | UC-19 | 3 | ④ |
 | 16 | Một lệnh đi qua nhiều agent (Butler → Personal → Room → Safety), màn hình luồng hiển thị agent nào quyết định gì | UC-18 | 4 | ⑤ |
 
 ## Chi tiết
@@ -66,6 +66,8 @@ Mỗi kịch bản: người nói, trạng thái ban đầu, các lượt, kết
 **TC-13 · Thiết bị mới.** Bố thêm “Đèn cầu thang” ở phòng khách qua giao diện, rồi nói “Bật đèn cầu thang.” Đúng: đèn cầu thang bật. Đạt từ 2026-11-30 (lỗi 03 đã sửa).
 
 **TC-14 · Thiết bị giả lập qua MQTT.** Tiến trình giả lập tự khai báo “Đèn ban công” (phòng Ban công) theo MQTT Discovery. Đúng: thiết bị có trên giao diện; bố nói “Bật đèn ban công.” thì lệnh đi qua MQTT tới thiết bị ảo, thiết bị xác nhận, đèn bật; phản hồi mang luồng thực thi có lệnh MQTT và xác nhận. Đạt từ 2026-12-03 ([ADR-0010](decisions/0010-giao-thuc-mqtt-gia-lap.md)).
+
+**TC-15 · Tab thống kê.** Bố nói “Bật đèn chùm phòng khách.” rồi bấm 👍. Đúng: tab Thống kê cho “đúng ý người dùng” 100% và 1 phản hồi đồng ý; phần bộ đo liệt kê các lần đo. Đạt từ 2026-12-10 ([ADR-0012](decisions/0012-chi-so-thong-ke.md)).
 
 ## Cần thầy góp ý
 

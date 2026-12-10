@@ -245,3 +245,17 @@ async def test_tc14_thiet_bi_gia_lap_tu_khai_bao_qua_mqtt(client, login):
     assert stages["device_command"]["transport"] == "mqtt"
     assert stages["device_ack"]["ok"] is True
     await bus.stop()
+
+
+# --- TC-15 ------------------------------------------------------------------------
+async def test_tc15_tab_thong_ke(client, login):
+    """Yêu cầu 3: tab thống kê cho độ chính xác theo bộ đo và theo mong muốn người dùng."""
+    bo = await login("bo")
+    body = await _send(client, bo, "Bật đèn chùm phòng khách.", cid="tc15")
+    fb = await client.post("/api/v1/agent/feedback", headers={**bo, "Idempotency-Key": "tc15"},
+                           json={"execution_id": body["execution_id"], "outcome": "accepted"})
+    assert fb.status_code == 200, fb.text
+    online = (await client.get("/api/v1/stats/online?days=7", headers=bo)).json()
+    assert online["accuracy_as_wished"] == 1.0 and online["feedback"]["accepted"] == 1
+    offline = (await client.get("/api/v1/stats/offline", headers=bo)).json()
+    assert {"latest", "series", "total_runs"} <= set(offline)

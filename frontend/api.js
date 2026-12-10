@@ -12,14 +12,14 @@ const API = (() => {
     return h;
   }
 
-  async function request(method, path, body) {
-    const opts = { method, headers: headers() };
+  async function request(method, path, body, extraHeaders) {
+    const opts = { method, headers: { ...headers(), ...(extraHeaders || {}) } };
     if (body !== undefined) opts.body = JSON.stringify(body);
     let res = await fetch(BASE + path, opts);
     if (res.status === 401 && _refreshToken) {
       const ok = await _refresh();
       if (ok) {
-        opts.headers = headers();
+        opts.headers = { ...headers(), ...(extraHeaders || {}) };
         res = await fetch(BASE + path, opts);
       }
     }
@@ -116,6 +116,10 @@ const API = (() => {
     rooms:           ()                         => request('GET', '/rooms'),
     controlDevice:   (slug, action, params)     => request('POST', '/devices/' + slug + '/control', { action, params: params || {} }),
     agentCommand:    (message, conversationId)  => request('POST', '/agent/command', { message, conversation_id: conversationId || '' }),
+    agentFeedback:   (executionId, outcome)     => request('POST', '/agent/feedback', { execution_id: executionId, outcome },
+                                                       { 'Idempotency-Key': 'fb-' + executionId }),
+    statsOffline:    ()                         => request('GET', '/stats/offline'),
+    statsOnline:     (days)                     => request('GET', '/stats/online?days=' + (days || 7)),
     historySummary:  ()                         => request('GET', '/history/summary'),
     history:         (opts)                     => {
       const p = new URLSearchParams();

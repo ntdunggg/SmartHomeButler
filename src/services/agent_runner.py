@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import logging
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -39,6 +40,8 @@ from src.services.agent_execution import (
 from src.services.approval_guard import ApprovalCheckCode, check_approval, expire_approval
 from src.services.audit import SOURCE_AGENT, log_action, record_audit_envelope
 from src.services.context import build_snapshot
+
+logger = logging.getLogger(__name__)
 
 
 async def close_agent() -> None:
@@ -387,6 +390,19 @@ async def _run_command_serialized(
                 if (plan and plan.missing_information)
                 else "Mình đã hiểu, nhưng chưa có hành động cụ thể nào để đề xuất."
             )
+        # Ghi cả lượt không có kế hoạch (hỏi lại, trả lời, huỷ) để tab thống kê tính được tỉ lệ
+        # hỏi lại (ADR-0012). Lỗi ghi không được làm hỏng câu trả lời.
+        try:
+            record_audit_envelope(
+                session, household_id=user.household_id, user_id=user.id, conversation_id=conversation_id,
+                input_text=message,
+                envelope=_audit_envelope(goal, outcome, [], [], {"decision": "NO_PLAN"},
+                                         evidence_trace=getattr(outcome_obj, "evidence_trace", [])),
+            )
+            session.commit()
+        except Exception:  # noqa: BLE001
+            session.rollback()
+            logger.exception("Không ghi được vết lượt không có kế hoạch")
         return {
             "state": base_state,
             "conversation_id": conversation_id,

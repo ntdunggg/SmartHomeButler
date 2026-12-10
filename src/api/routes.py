@@ -17,6 +17,7 @@ from src.api import (
     notifications,
     rooms,
     sensors,
+    stats,
 )
 from src.config import get_settings
 
@@ -34,6 +35,7 @@ router.include_router(notifications.router)
 router.include_router(childlock.router)
 router.include_router(sensors.router)
 router.include_router(energy.router)
+router.include_router(stats.router)
 
 
 @router.get("/status", tags=["system"])

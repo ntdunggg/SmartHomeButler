@@ -187,6 +187,7 @@ Xem [.env.example](.env.example). Các biến đáng chú ý:
 | `OPENAI_API_KEY`, `MODEL_NAME` | placeholder, trống | Cần khi dùng LLM |
 | `DATABASE_URL` | `sqlite:///./data/app.db` | Đổi sang `postgresql+psycopg://…` để dùng Postgres |
 | `MQTT_ENABLED` | `false` | `true` = nối Mosquitto thay vì bus trong bộ nhớ |
+| `STATS_CORRECTION_WINDOW_MIN` | `5` | Tab thống kê: người dùng chỉnh tay cùng thiết bị trong N phút sau lệnh agent thì tính là lệnh bị sửa |
 | `PM25_THRESHOLD` | `55` | Ngưỡng bụi để agent đề xuất đóng cửa sổ |
 | `AWAY_MINUTES_THRESHOLD` | `120` | Vắng nhà bao lâu thì cảnh báo lãng phí điện |
 | `ENVIRONMENT_REALTIME_ENABLED` | `true` | Lấy thời tiết và AQI từ Open-Meteo (cần mạng) |

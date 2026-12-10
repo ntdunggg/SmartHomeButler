@@ -1619,6 +1619,26 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 }
 .pf-sub { font-size: 13px; color: var(--text-muted); margin-left: auto; }
 /* Luồng thực thi */
+.stats-h { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin: 8px 0 12px; font-weight: 600; }
+.stats-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.stats-tile { background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 14px 16px; }
+.stats-tile-label { font-size: 12px; color: var(--text-muted); }
+.stats-tile-value { font-size: 26px; font-weight: 600; color: var(--text); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.stats-tile-sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; line-height: 1.4; }
+.stats-day { background: var(--glass); border: 1px solid var(--glass-border); color: var(--text-muted); border-radius: 999px; padding: 3px 10px; margin-left: 6px; cursor: pointer; font-size: 12px; }
+.stats-day.active { background: var(--accent-dim); color: var(--accent); border-color: transparent; }
+.stats-table-wrap { overflow-x: auto; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--text); }
+.stats-table th { text-align: left; font-weight: 500; color: var(--text-muted); padding: 8px 10px; border-bottom: 1px solid var(--glass-border); white-space: nowrap; }
+.stats-table td { padding: 10px; border-bottom: 1px solid var(--glass-border); vertical-align: top; }
+.stats-table td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats-muted { font-size: 12px; color: var(--text-dim); }
+.stats-dirty { font-size: 11px; color: var(--amber); }
+.stats-spark { width: 160px; height: 36px; display: block; }
+.msg-feedback { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--text-muted); }
+.msg-feedback button { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.msg-feedback button:hover { background: var(--glass-hover); }
+.msg-feedback-err { color: var(--red); }
 .flow-empty { color: var(--text-muted); font-size: 14px; line-height: 1.6; max-width: 640px; }
 .flow-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; }
 .flow-card-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 12px; }
@@ -3212,6 +3232,14 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
         <path d="M7 18h4a4 4 0 0 0 4-4v0"/>
       </svg>
       <span>Luồng</span>
+    </button>
+    <button class="page-tab" type="button" data-page="stats" onclick="window._setMainPage('stats')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19h16"/>
+        <path d="M6 15l4-5 3 3 5-7"/>
+        <circle cx="18" cy="6" r="1.5"/>
+      </svg>
+      <span>Thống kê</span>
     </button>
     <button class="page-tab" type="button" data-page="management" onclick="window._setMainPage('management')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -6295,6 +6323,77 @@ function renderFullPage(pageKey) {
   else if (pageKey === 'profile') renderProfilePageLegacy();
   else if (pageKey === 'management') renderManagementPageLegacy();
   else if (pageKey === 'flow') renderFlowPage();
+  else if (pageKey === 'stats') renderStatsPage();
+}
+
+// ── THỐNG KÊ ĐỘ CHÍNH XÁC (yêu cầu 3, ADR-0012) ─────────────────────────────
+let statsDays = 7;
+window._setStatsDays = (d) => { statsDays = d; renderStatsPage(); };
+const pct = (v) => (v == null ? '—' : (v * 100).toFixed(1) + '%');
+
+function statsSparkline(points) {
+  // Độ chính xác theo thời gian (0–100%), một đường cho một bộ đo.
+  const vals = points.map(p => p.accuracy).filter(v => v != null);
+  if (vals.length < 2) return '<span class="stats-muted">1 lần đo</span>';
+  const w = 160, h = 36, step = w / (vals.length - 1);
+  const pts = vals.map((v, i) => `${(i * step).toFixed(1)},${(h - v * h).toFixed(1)}`).join(' ');
+  return `<svg class="stats-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img"
+    aria-label="Độ chính xác qua ${vals.length} lần đo, từ ${pct(vals[0])} đến ${pct(vals[vals.length - 1])}">
+    <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>`;
+}
+
+function statsTile(label, value, sub) {
+  return `<div class="stats-tile"><div class="stats-tile-label">${escapeHtml(label)}</div>
+    <div class="stats-tile-value">${value}</div>${sub ? `<div class="stats-tile-sub">${escapeHtml(sub)}</div>` : ''}</div>`;
+}
+
+async function renderStatsPage() {
+  const pf = document.getElementById('pageFull');
+  pf.innerHTML = `<div class="pf-head"><span class="pf-title">Thống kê độ chính xác</span>
+    <span class="pf-sub">Đang tải…</span></div>`;
+  let online, offline;
+  try {
+    [online, offline] = await Promise.all([API.statsOnline(statsDays), API.statsOffline()]);
+  } catch (e) {
+    pf.innerHTML += `<div class="flow-empty">Không tải được số liệu: ${escapeHtml(e.message || '')}</div>`;
+    return;
+  }
+  if (currentMainPage !== 'stats') return;
+  const fb = online.feedback || {};
+  const dayButtons = [1, 7, 30].map(d => `<button type="button" class="stats-day${d === statsDays ? ' active' : ''}"
+    onclick="window._setStatsDays(${d})">${d} ngày</button>`).join('');
+  let html = `<div class="pf-head"><span class="pf-title">Thống kê độ chính xác</span>
+    <span class="pf-sub">${dayButtons}</span></div>
+  <h3 class="stats-h">Khi dùng thật · ${online.days} ngày gần nhất</h3>
+  <div class="stats-tiles">
+    ${statsTile('Đúng ý người dùng', pct(online.accuracy_as_wished),
+      `${online.executed} lệnh đã thực thi; không bị từ chối, không bị chỉnh tay trong ${online.correction_window_min} phút`)}
+    ${statsTile('Bị chỉnh tay', pct(online.corrected_rate), `trong ${online.correction_window_min} phút sau lệnh`)}
+    ${statsTile('Thực thi thành công', pct(online.success_rate), `${online.agent_actions} hành động gửi tới thiết bị`)}
+    ${statsTile('Hỏi lại', pct(online.clarification_rate), `${online.turns} lượt hội thoại`)}
+    ${statsTile('Phản hồi 👍 · ✏️ · 👎', `${fb.accepted || 0} · ${fb.adjusted || 0} · ${fb.rejected || 0}`, 'đồng ý · sửa · từ chối')}
+  </div>
+  <h3 class="stats-h">Bộ đo (offline) · ${offline.total_runs} lần đo</h3>`;
+  if (!offline.latest.length) {
+    html += `<div class="flow-empty">Chưa có kết quả bộ đo trên máy này. Chạy ví dụ:
+      <code>.venv/bin/python -m evals.run evals/datasets/ha_vi.jsonl --split dev --mode rules</code></div>`;
+  } else {
+    html += `<div class="stats-table-wrap"><table class="stats-table"><thead><tr>
+      <th>Bộ đo</th><th>Tập</th><th>Chế độ</th><th>Độ chính xác</th><th>Số ca</th><th>Gọi LLM</th><th>Commit</th><th>Theo thời gian</th>
+    </tr></thead><tbody>${offline.latest.map(r => {
+      const key = [r.dataset, r.split, r.mode].join(' · ');
+      const tags = Object.entries(r.by_tag || {}).sort((a, b) => a[1].accuracy - b[1].accuracy).slice(0, 4)
+        .map(([t, v]) => `${escapeHtml(t)} ${pct(v.accuracy)}`).join(' · ');
+      return `<tr>
+        <td><b>${escapeHtml(r.dataset)}</b><div class="stats-muted">thấp nhất: ${tags}</div></td>
+        <td>${escapeHtml(r.split)}</td><td>${escapeHtml(r.mode)}</td>
+        <td class="num">${pct(r.accuracy)}${r.accuracy_std ? ` <span class="stats-muted">±${(r.accuracy_std * 100).toFixed(1)}</span>` : ''}</td>
+        <td class="num">${r.cases}</td><td class="num">${pct(r.turns_with_llm_pct)}</td>
+        <td><code>${escapeHtml(r.commit)}</code>${r.dirty ? ' <span class="stats-dirty" title="Đo trên code chưa commit">chưa commit</span>' : ''}</td>
+        <td>${statsSparkline(offline.series[key] || [])}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+  }
+  pf.innerHTML = html;
 }
 
 // ── LUỒNG THỰC THI (yêu cầu 2): câu nói → hiểu câu → quyết định → lệnh tới thiết bị → xác nhận ──
@@ -7444,6 +7543,19 @@ function escapeHtml(value) {
   })[char]);
 }
 
+window._sendFeedback = async (btn, outcome) => {
+  const box = btn.closest('.msg-feedback');
+  if (!box || box.dataset.sent) return;
+  box.dataset.sent = '1';
+  try {
+    await API.agentFeedback(box.dataset.exec, outcome);
+    box.innerHTML = `<span>${outcome === 'accepted' ? 'Cảm ơn, đã ghi nhận 👍' : 'Đã ghi nhận, mình sẽ rút kinh nghiệm 👎'}</span>`;
+  } catch (e) {
+    delete box.dataset.sent;
+    box.insertAdjacentHTML('beforeend', `<span class="msg-feedback-err">Chưa gửi được: ${escapeHtml(e.message || '')}</span>`);
+  }
+};
+
 function buildAgentRichHTML(res) {
   let html = '';
   const hasPlan = res.plan && res.plan.length > 0;
@@ -7496,6 +7608,14 @@ function buildAgentRichHTML(res) {
 
   if (!html) {
     html = '<div class="msg-text">Đã thực hiện xong.</div>';
+  }
+  // Nút phản hồi (ADR-0012): chỉ khi lệnh đã thực thi trên thiết bị.
+  if (res.execution_id && hasPlan && res.plan.some(p => p.status === 'executed')) {
+    html += `<div class="msg-feedback" data-exec="${escapeHtml(String(res.execution_id))}">
+      <span>Đúng ý bạn không?</span>
+      <button type="button" onclick="window._sendFeedback(this, 'accepted')" aria-label="Đúng ý">👍</button>
+      <button type="button" onclick="window._sendFeedback(this, 'rejected')" aria-label="Không đúng ý">👎</button>
+    </div>`;
   }
   return html;
 }

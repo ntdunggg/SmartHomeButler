@@ -82,6 +82,8 @@ class Settings(BaseSettings):
     encryption_master_key: str = "dev-master-key-khong-dung-cho-production-doi-truoc-khi-deploy"
 
     # IoT bus — mặc định in-process; bật MQTT để nối Mosquitto thật
+    # Tab thống kê (ADR-0012): thao tác tay cùng thiết bị trong N phút sau lệnh agent = bị sửa.
+    stats_correction_window_min: int = Field(default=5, ge=1, le=120)
     mqtt_enabled: bool = False
     mqtt_host: str = "localhost"
     mqtt_port: int = Field(default=1883, ge=1, le=65535)

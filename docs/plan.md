@@ -30,7 +30,7 @@ Khi xong một việc: đánh dấu ở đây, cập nhật `roadmap.md`, ghi `C
 Bước quan trọng nhất: nó định nghĩa “chạy đúng” và quyết định lỗi nào là *Chặn*.
 
 - [x] Chọn use case: 13 use case có test + 3 use case cho bước ③–⑤ → [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md).
-- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 12/14 đạt** (thêm TC-14 cho yêu cầu 2); 2 cái hỏng do lỗi 12, 13 (đánh dấu `xfail(strict=True)`).
+- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 13/15 đạt** (thêm TC-14 cho yêu cầu 2, TC-15 cho yêu cầu 3); 2 cái hỏng do lỗi 12, 13 (đánh dấu `xfail(strict=True)`).
 - [x] Rà sổ lỗi: lỗi 01 lên **Chặn** (TC-04); ghi thêm lỗi 11 (Cao), 12 (Chặn, bước ⑤), 13.
 - [x] **Thầy đã duyệt danh sách** (2026-11-23, tài liệu `docs/gui-thay/dac-ta-use-case.md`).
 - [ ] Bộ câu biến thể cho từng use case (`evals/datasets/usecases.jsonl`, 5–10 cách nói) để tính độ chính xác theo use case — làm cùng bước ④.
@@ -74,8 +74,8 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
 ## ④ Tab thống kê độ chính xác (yêu cầu 3)
 
-- [ ] Offline: đọc `evals/results/*/summary.json`, hiển thị độ chính xác theo bộ đo, theo nhóm, theo thời gian.
-- [ ] Online: phản hồi người dùng (đồng ý, sửa lại, tự chỉnh tay trong N phút) thành tỉ lệ thành công, tỉ lệ bị sửa, tỉ lệ hỏi lại.
+- [x] Offline: đọc `evals/results/*/summary.json`, hiển thị độ chính xác theo bộ đo, theo nhóm, theo thời gian (xong 2026-12-10, nhánh `feat/stats-tab`, [ADR-0012](decisions/0012-chi-so-thong-ke.md)).
+- [x] Online: phản hồi người dùng (đồng ý, sửa lại, tự chỉnh tay trong N phút) thành tỉ lệ thành công, tỉ lệ bị sửa, tỉ lệ hỏi lại (xong 2026-12-10): số chính là “đúng ý người dùng”; nút 👍/👎 dưới câu trả lời có thực thi; ghi cả lượt không có kế hoạch. TC-15 đạt.
 - [ ] Chạy lượt Gemini của `ha_vi` trên tập `dev` mới (176 câu) để có bảng so sánh chỉ luật với LLM. Lượt dở dang trước (72/174) không chạy tiếp được vì khoá chia tập đã đổi.
 
 ## ⑤ Multi-agent (yêu cầu 4)
