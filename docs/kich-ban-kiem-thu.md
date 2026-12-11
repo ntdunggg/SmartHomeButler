@@ -9,7 +9,7 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 
 ## Tổng quan
 
-**Hiện tại: 14/16 kịch bản đạt** (15 test, vì TC-01 có 2 test; cập nhật 2026-12-11: thêm TC-16 cho yêu cầu 4). 2 kịch bản hỏng vì 2 lỗi đã ghi sổ; tất cả hỏng đúng ở điều kiện nghiệm thu, không phải do test.
+**Hiện tại: 15/16 kịch bản đạt** (16 test, vì TC-01 có 2 test; cập nhật 2026-12-11 sau khi sửa lỗi 12). Kịch bản còn hỏng: TC-09 (lỗi 13, mức Trung bình).
 
 | TC | Kịch bản | Use case | Yêu cầu của thầy | Thể hiện | Trạng thái | Lỗi chặn | Sửa ở bước |
 |---|---|---|---|---|---|---|---|
@@ -19,7 +19,7 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 | 04 | “Đặt đèn 80%” → “Giảm thêm chút” → 65% | UC-02 | 1 | Hội thoại nhiều lượt, mức độ | ✅ Đạt | — | — |
 | 05 | Thành viên mở khoá cửa → chờ chủ hộ duyệt → mở | UC-05 | 1, 4 (cấp bậc) | Phân quyền, duyệt | ✅ Đạt | — | — |
 | 06 | Khoá trẻ em chặn bình nóng lạnh dù đã được cấp quyền | UC-07 | 1, 4 (cấp bậc) | Khoá trẻ em | ✅ Đạt | — | — |
-| 07 | Mẹ (24°C) bật điều hoà phòng chung với bố (26°C) → phát hiện xung đột, dung hoà 25°C | UC-12 | 4 (cá nhân) | Xung đột giữa thành viên | ❌ | [12](findings/README.md) (Chặn) | ⑤ |
+| 07 | Mẹ (24°C) bật điều hoà phòng chung với bố (26°C) → phát hiện xung đột, dung hoà 25°C | UC-12 | 4 (cá nhân) | Xung đột giữa thành viên | ✅ Đạt | — | — |
 | 08 | Bố bật máy lạnh 22:30 nhiều ngày → hệ thống đề xuất thói quen → xác nhận → lưu | UC-09 | 1, 4 (hằng ngày) | Học thói quen | ✅ Đạt | — | — |
 | 09 | Tải điện cao → lệnh mới được thực thi hoặc giải thích lý do | UC-02 | 1 | Năng lượng | ❌ | [13](findings/README.md) (Trung bình) | ② nếu giữ |
 | 10 | Bụi PM2.5 cao → tự đóng cửa sổ, bật máy lọc | UC-11 | 1 | Tự động theo môi trường | ✅ Đạt | — | — |
@@ -47,7 +47,7 @@ Mỗi kịch bản: người nói, trạng thái ban đầu, các lượt, kết
 
 **TC-06 · Khoá trẻ em.** Bảo Bảo được cấp quyền bình nóng lạnh. Bố bật khoá trẻ em. Bảo Bảo nói “Bật bình nóng lạnh.” Đúng: bình vẫn tắt.
 
-**TC-07 · Xung đột sở thích.** Seed: bố thích 26°C, mẹ thích 24°C. Mẹ ở phòng bố mẹ nói “Bật điều hoà phòng bố mẹ.” Đúng: điều hoà bật, hệ thống báo có xung đột với sở thích của bố và chọn 25°C. Hiện tại: bật 26°C, không báo.
+**TC-07 · Xung đột sở thích.** Seed: bố thích 26°C, mẹ thích 24°C. Mẹ ở phòng bố mẹ nói “Bật điều hoà phòng bố mẹ.” Đúng: điều hoà bật, hệ thống báo có xung đột với sở thích của bố và chọn 25°C. Đạt từ 2026-12-11 (lỗi 12 đã sửa: agent hoà giải đặt 25°C và giải thích).
 
 **TC-08 · Thói quen hằng ngày.** Lịch sử: bố bật máy lạnh phòng khách lúc 22:30 trong 4 ngày. Đúng: vòng quét đề xuất thói quen mới; bố xác nhận; thói quen 22:00 được lưu.
 

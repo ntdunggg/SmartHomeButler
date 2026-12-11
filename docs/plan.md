@@ -30,7 +30,7 @@ Khi xong một việc: đánh dấu ở đây, cập nhật `roadmap.md`, ghi `C
 Bước quan trọng nhất: nó định nghĩa “chạy đúng” và quyết định lỗi nào là *Chặn*.
 
 - [x] Chọn use case: 13 use case có test + 3 use case cho bước ③–⑤ → [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md).
-- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 14/16 đạt** (thêm TC-14 cho yêu cầu 2, TC-15 cho yêu cầu 3, TC-16 cho yêu cầu 4); 2 cái hỏng do lỗi 12, 13 (đánh dấu `xfail(strict=True)`).
+- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 15/16 đạt** (thêm TC-14 cho yêu cầu 2, TC-15 cho yêu cầu 3, TC-16 cho yêu cầu 4); 2 cái hỏng do lỗi 12, 13 (đánh dấu `xfail(strict=True)`).
 - [x] Rà sổ lỗi: lỗi 01 lên **Chặn** (TC-04); ghi thêm lỗi 11 (Cao), 12 (Chặn, bước ⑤), 13.
 - [x] **Thầy đã duyệt danh sách** (2026-11-23, tài liệu `docs/gui-thay/dac-ta-use-case.md`).
 - [ ] Bộ câu biến thể cho từng use case (`evals/datasets/usecases.jsonl`, 5–10 cách nói) để tính độ chính xác theo use case — làm cùng bước ④.
@@ -80,8 +80,8 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
 ## ⑤ Multi-agent (yêu cầu 4)
 
-- [ ] Tổ chức lại theo 4 trục của thầy ([ADR-0013](decisions/0013-multi-agent-theo-4-truc.md), thay ADR-0004): agent cá nhân (+ hoà giải), hằng ngày, phòng, cấp bậc, cộng điều phối. Thứ tự: (1) khung agent và truy vết, TC-16 — **xong 2026-12-11** (nhánh `feat/multi-agent`; số đo không đổi); (2) agent phòng — **xong 2026-12-11** (mỗi việc con do agent của phòng nó xử lý; không đề xuất thiết bị phòng khác; số đo không đổi); (3) hoà giải, TC-07; (4) agent hằng ngày nhận lệnh hẹn giờ nếu còn thời gian. Mỗi phần đo `ha_vi`, `ha_vi_native`, `timed`, kịch bản demo không giảm.
-- [ ] Agent hoà giải xung đột theo [ADR-0006](decisions/0006-hoa-giai-xung-dot.md); đo theo cách của MAP (3 kịch bản × 12 xung đột).
+- [ ] Tổ chức lại theo 4 trục của thầy ([ADR-0013](decisions/0013-multi-agent-theo-4-truc.md), thay ADR-0004): agent cá nhân (+ hoà giải), hằng ngày, phòng, cấp bậc, cộng điều phối. Thứ tự: (1) khung agent và truy vết, TC-16 — **xong 2026-12-11** (nhánh `feat/multi-agent`; số đo không đổi); (2) agent phòng — **xong 2026-12-11** (mỗi việc con do agent của phòng nó xử lý; không đề xuất thiết bị phòng khác; số đo không đổi); (3) hoà giải, TC-07 — **xong 2026-12-11** (bộ 12 xung đột kiểu MAP 12/12, cách cũ 0/12); (4) agent hằng ngày nhận lệnh hẹn giờ nếu còn thời gian. Mỗi phần đo `ha_vi`, `ha_vi_native`, `timed`, kịch bản demo không giảm.
+- [x] Agent hoà giải xung đột theo [ADR-0006](decisions/0006-hoa-giai-xung-dot.md); đo theo cách của MAP (3 kịch bản × 12 xung đột).
 - [x] Màn hình luồng (bước ③) hiển thị agent nào xử lý (xong 2026-12-11, TC-16).
 
 ---

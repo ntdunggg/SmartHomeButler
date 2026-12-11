@@ -209,6 +209,8 @@ class ConflictOut(BaseModel):
     device_slug: str = ""
     suggestion_vi: str = ""
     blocking: bool = False
+    # Hoà giải sở thích (ADR-0006): compromise | agreement | explicit_kept
+    resolution: str = ""
 
 
 class ApprovalOut(BaseModel):

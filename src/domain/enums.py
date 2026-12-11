@@ -202,6 +202,7 @@ class ConflictType(StrEnum):
     CONTRADICTION = "contradiction"  # Bật điều hoà khi cửa sổ đang mở
     SAFETY = "safety"  # Mở khoá cửa khi không có ai ở nhà
     HABIT_SCHEDULE = "habit_schedule"  # Lệnh đụng thói quen cùng thiết bị cùng giờ
+    PREFERENCE = "preference"  # Người dùng chung phòng có sở thích khác nhau (ADR-0006)
 
 
 class Severity(StrEnum):

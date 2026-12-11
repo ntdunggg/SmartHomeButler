@@ -43,6 +43,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - `src/iot/mqtt_bus.py` (`MqttBus`): chỉ phát lại trạng thái do chính backend đổi, không có thiết bị ở đầu kia; thay bằng `MqttDeviceBus` và tiến trình giả lập.
 
 ### Sửa lỗi
+- **Lỗi 12 (Chặn, TC-07): agent hoà giải sở thích giữa người dùng chung phòng** ([ADR-0006](decisions/0006-hoa-giai-xung-dot.md), [ADR-0013](decisions/0013-multi-agent-theo-4-truc.md) phần 3). Sở thích thành viên trong bảng `preferences` trước đây chỉ để hiển thị. Nay `src/services/mediation.py` tìm người dùng chung phòng của thiết bị: lệnh không nêu số thì đặt giá trị dung hoà (bố 26°C, mẹ 24°C → 25°C), lệnh nêu số thì giữ và báo, đã có thoả thuận thì dùng lại; thoả thuận lưu ở bảng mới `mediation_agreements`, bị xoá khi chỉnh tay hoặc 👎. Xung đột mới loại `preference`, không chặn. Chi tiết: [findings/12](findings/12-preference-conflict.md).
 - Trang đăng nhập còn tên cũ của dự án (viết cách chữ nên lần đổi tên trước không tìm thấy); đổi thành SmartHomeButler.
 - **Lỗi 03 (Chặn, TC-13): thiết bị và phòng thêm qua giao diện điều khiển được bằng lời.** Theo [ADR-0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md) (đã chấp nhận: thầy chốt phạm vi chỉ mô phỏng): mỗi lượt xử lý dùng danh mục thiết bị + phòng của hộ đọc từ DB (`use_catalog`); `DEVICE_SPECS`, `ROOMS`, `spec_for()` đọc qua danh mục đó nên 15 module không phải sửa. Thiết bị mới lấy tên làm alias. Chi tiết: [findings/03](findings/03-device-registry-db.md).
 - **Lỗi 05 (mức Cao): “tắt tất cả đèn trong bếp” không còn tắt đèn cả nhà.** Lệnh nhóm không hiểu nơi chốn từng mặc định cả nhà. Nay “trong / ở / dưới / tại bếp” là phòng bếp; “ở đây” dùng vị trí người nói, chưa biết thì hỏi lại; nêu nơi chốn không có trong nhà thì hỏi lại hoặc báo không có, không lan ra cả nhà. Chi tiết: [findings/05](findings/05-all-in-room.md).
@@ -55,6 +56,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - `docs/architecture.md` ghi sai rằng luồng duyệt dùng LangGraph `interrupt()`. Thực tế yêu cầu duyệt lưu trong DB và được kiểm tra lại toàn bộ trước khi thực thi.
 
 ### Đo lường
+- **Hoà giải (lỗi 12), bộ 12 xung đột kiểu MAP (3 hộ × 4), qua API, không LLM:** agent hoà giải phát hiện và giải đúng 12/12; cách cũ phát hiện 0/12 (6/12 đúng giá trị do trùng hợp). Bộ xung đột do nhóm viết cùng lúc với agent. **Kịch bản demo 15/16** (TC-07 đạt; còn TC-09, lỗi 13). `ha_vi` 72.2%, `ha_vi_native` 67.3%, `timed` 100% không đổi; `make test` 1272 đạt, 1 xfail.
 - **Sau agent phòng (phần 2): không đổi** — `ha_vi` dev 72.2%, `ha_vi_native` dev 67.3%, `timed` dev 100% (`evals/results/20261211T1039*`); kịch bản demo 14/16; `make test` 1242 đạt, 2 xfail.
 - **Sau khung multi-agent (phần 1): không đổi** — `ha_vi` dev 72.2%, `ha_vi_native` dev 67.3%, `timed` dev 100% (`evals/results/20261211T1033*`); kịch bản demo 14/16 (thêm TC-16, đạt); `make test` 1239 đạt, 2 xfail.
 - **Kịch bản demo 13/15 đạt** sau khi thêm TC-15 (yêu cầu 3) và nó đạt. `make test` 1238 đạt, 2 xfail.
@@ -82,7 +84,6 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - Câu hỏi ngày giờ, “ai đang ở nhà”, “bỏ qua”, “bắt đầu robot hút bụi” bị hiểu thành lệnh thiếu phòng.
 - “Nhiệt độ phòng khách bao nhiêu” trả nhiệt độ ngoài trời (lỗi 09).
 - Lệnh media và robot đã nêu thiết bị vẫn bị hỏi lại phòng: “tạm dừng TV phòng khách”, “robot hút bụi về đế sạc” (lỗi 10).
-- Không phát hiện xung đột sở thích nhiệt độ giữa bố và mẹ cùng phòng (lỗi 12).
 - Khi tải điện cao, lệnh mới bị bỏ im lặng “chưa có hành động cụ thể nào” (lỗi 13).
 “Hạ điều hoà thêm 2 độ” không ra hành động (lỗi 15); câu hỏi “làm ngay không?” còn giữ từ thừa và vài cách nói đồng ý / quá khứ chưa nhận (lỗi 16).
 - “Bật điều hoà” khi đã biết vị trí người nói vẫn hỏi lại phòng (lỗi 18).

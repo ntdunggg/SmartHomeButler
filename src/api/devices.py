@@ -490,6 +490,11 @@ async def _execute_now(session, *, user, slug: str, payload: ControlRequest, sta
         source=SOURCE_USER,
         latency_ms=latency_ms,
     )
+    if result.ok:
+        # Chỉnh tay ngay sau một thoả thuận hoà giải → thoả thuận không còn đúng ý (ADR-0006).
+        from src.services.mediation import forget_after_correction
+
+        forget_after_correction(session, household_id=user.household_id, device_slug=slug)
     session.commit()
     await history.push_log(session, user.household_id, entry)
 

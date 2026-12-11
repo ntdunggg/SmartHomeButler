@@ -96,12 +96,26 @@ async def feedback(
     from src.services.feedback_service import FeedbackService
 
     try:
-        return FeedbackService.handle_feedback(
+        out = FeedbackService.handle_feedback(
             session,
             user=user,
             payload=payload,
             idempotency_key=idempotency_key,
         )
+        if payload.outcome in ("rejected", "unhelpful"):
+            # 👎 cho lần thực thi đã hoà giải → xoá thoả thuận nó tạo ra (ADR-0006).
+            from sqlalchemy import select as _select
+
+            from src.domain.models import LearningDecision
+            from src.services.mediation import forget_conversation
+
+            decision = session.scalar(_select(LearningDecision).where(
+                LearningDecision.execution_id == payload.execution_id,
+                LearningDecision.household_id == user.household_id))
+            if decision is not None and decision.conversation_id:
+                forget_conversation(session, household_id=user.household_id, conversation_id=decision.conversation_id)
+                session.commit()
+        return out
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

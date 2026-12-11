@@ -1,6 +1,6 @@
 # ADR-0006: Hoà giải xung đột giữa thành viên theo quy trình MAP
 
-- **Trạng thái:** Đề xuất
+- **Trạng thái:** Đã chấp nhận (nhóm chốt 2026-12-11, chờ thầy góp ý; đợt đầu chỉ làm sở thích dạng số, xem finding 12)
 - **Ngày:** 2026-11-08
 - **Người quyết định:** Nhóm G10, chờ thầy góp ý
 

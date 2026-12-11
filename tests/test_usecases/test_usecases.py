@@ -105,7 +105,6 @@ async def test_tc06_khoa_tre_em(client, login, grant_access):
 
 
 # --- TC-07 ------------------------------------------------------------------------
-@_blocked_by("12", "chưa phát hiện xung đột sở thích giữa thành viên (bước ⑤)")
 async def test_tc07_xung_dot_so_thich(client, login):
     # Seed: bố thích 26°C, mẹ thích 24°C. Mẹ bật điều hoà phòng chung.
     me = await login("me")

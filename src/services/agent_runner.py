@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
+import re
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -436,11 +437,22 @@ async def _run_command_serialized(
     for step in steps:
         step["explicit_constraints"] = constraints
         step["rejected_assumptions"] = rejected
+    # Hoà giải sở thích giữa những người dùng chung phòng (ADR-0006, lỗi 12). Câu có con số =
+    # người dùng nêu rõ giá trị → giữ, chỉ báo; không có số → đặt giá trị dung hoà.
+    from src.services.mediation import mediate
+
+    mediation_conflicts, _mediation_notes = mediate(
+        session, household_id=user.household_id, actor=user, steps=steps, devices=devices,
+        explicit_value=bool(re.search(r"\d", message)), conversation_id=conversation_id,
+    )
+    if mediation_conflicts:
+        session.commit()
     allowed_actionable = [s for s in steps if s["allowed"] and not s["skipped"]]
     needs_approval = any(s["requires_approval"] for s in allowed_actionable)
 
     # --- Phát hiện xung đột + tự gỡ (auto-resolve đóng cửa sổ, ưu tiên vai trò chủ hộ) ---
-    conflicts: list[Conflict] = []
+    conflicts: list[Conflict] = list(mediation_conflicts)  # type: ignore[arg-type]
+    # Lời giải thích hoà giải đi theo `conflicts` (cảnh báo không chặn) nên không lặp ở notes.
     conflict_notes: list[str] = []
     affected_people: list = []
     if allowed_actionable:
@@ -454,8 +466,8 @@ async def _run_command_serialized(
             for step in allowed_actionable
         ]
         resolution = resolve_conflicts(conflict_plan, snapshot, actor_role=str(user.role))
-        conflicts = resolution.conflicts
-        conflict_notes = resolution.notes
+        conflicts = [*conflicts, *resolution.conflicts]
+        conflict_notes = [*conflict_notes, *resolution.notes]
         affected_people = resolution.affected
         # Auto-resolve: chèn bước khắc phục (đóng cửa sổ cùng phòng) TRƯỚC các bước chính.
         if resolution.remediation:
@@ -464,6 +476,9 @@ async def _run_command_serialized(
                 steps = rem_steps + steps
                 allowed_actionable = rem_steps + allowed_actionable
                 needs_approval = any(s["requires_approval"] for s in allowed_actionable)
+        base_state["conflicts"] = conflicts
+
+    if conflicts:
         base_state["conflicts"] = conflicts
 
     # Xung đột blocking → KHÔNG chặn cứng nữa: ép qua HITL để chủ hộ xác nhận (override).

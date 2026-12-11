@@ -278,6 +278,27 @@ class Preference(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
 
 
+class MediationAgreement(Base):
+    """Thoả thuận do agent hoà giải đặt ra cho những người dùng chung phòng (ADR-0006, lỗi 12).
+
+    Lần sau cùng phòng, cùng khoá sở thích, cùng những người đó thì dùng lại, không tính lại.
+    Bị xoá khi người trong cuộc chỉnh tay thiết bị hoặc phản hồi 👎 ngay sau đó."""
+
+    __tablename__ = "mediation_agreements"
+    __table_args__ = (UniqueConstraint("household_id", "room", "key", "members", name="uq_mediation_agreement"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    household_id: Mapped[int] = mapped_column(ForeignKey("households.id", ondelete="CASCADE"), index=True)
+    room: Mapped[str] = mapped_column(String(64), nullable=False)
+    key: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Mã người dùng liên quan, sắp tăng dần, nối bằng dấu phẩy ("1,2").
+    members: Mapped[str] = mapped_column(String(128), nullable=False)
+    value: Mapped[float] = mapped_column(Float, nullable=False)
+    device_slug: Mapped[str] = mapped_column(String(64), default="")
+    conversation_id: Mapped[str] = mapped_column(String(64), default="", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, index=True)
+
+
 class Habit(Base):
     """Thói quen agent học được từ ActionLog.
 

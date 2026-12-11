@@ -58,7 +58,7 @@ Hiện trạng: **Tốt** · **Một phần** · **Có lỗi** · **Chưa có**.
 | | Thực thi và xác nhận sau lệnh | `services/agent_execution.py:641-691` | Một phần | Chưa có test `VERIFY_MISMATCH` | P6, P5 | Cố ý gây lỗi để đo (mục 3, #5) |
 | | Giả lập và kết nối | `src/devicesim/`, `src/iot/mqtt_device_bus.py`, `mqtt_protocol.py`, `api/ws.py` | Tốt | test `test_mqtt_simulator.py` (8, có Mosquitto thật), TC-14; tab Luồng | P6, P2, P15 | Tiến trình riêng qua MQTT Discovery |
 | An toàn | Phân quyền, duyệt, khoá trẻ em, thông báo | `core/permissions.py:66`, `api/childlock.py`, `api/notifications.py` | Tốt | test `test_permissions.py`, `test_approval_lifecycle.py` | P6 | Agent Safety có quyền phủ quyết |
-| | Phát hiện xung đột | `agent/planning/conflict.py` | Một phần | Chỉ bắt đúng cùng giờ, chỉ cảnh báo | P12, P13, P14 | Agent hoà giải (ADR-0006) |
+| | Phát hiện xung đột | `agent/planning/conflict.py`, `services/mediation.py` | Tốt (sở thích dạng số) | Hoà giải 12/12 xung đột kiểu MAP (cách cũ 0/12); xung đột lịch/thói quen chưa làm | P12, P13, P14 | Agent hoà giải (ADR-0006) |
 | | Chống prompt injection, mã hoá | `nlu/prompts.py:55-108`, `core/security.py` | Tốt (cơ bản) | test `test_prompt_injection.py` (12) | P23 | Bộ tấn công gián tiếp (mục 3, #8) |
 | Cá nhân hoá | Bộ nhớ dài hạn, “khi tôi nói X thì làm Y” | `memory/event_retriever.py`, `routine_memory.py` | Một phần | Nằm trong RAM | P5, P12 | Lưu DB; tóm tắt hồ sơ theo ngày |
 | | Học sở thích (contextual bandit) | `agent/preference/`, `services/feedback_service.py` | Tốt | test `test_preference_rl.py` (4) | P5, P12 | Người dùng giả lập để đo hội tụ (mục 3, #9) |
