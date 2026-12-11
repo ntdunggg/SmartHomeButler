@@ -80,7 +80,7 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
 ## ⑤ Multi-agent (yêu cầu 4)
 
-- [ ] Tổ chức lại theo 4 trục của thầy ([ADR-0013](decisions/0013-multi-agent-theo-4-truc.md), thay ADR-0004): agent cá nhân (+ hoà giải), hằng ngày, phòng, cấp bậc, cộng điều phối. Thứ tự: (1) khung agent và truy vết, TC-16 — **xong 2026-12-11** (nhánh `feat/multi-agent`; số đo không đổi); (2) agent phòng; (3) hoà giải, TC-07; (4) agent hằng ngày nhận lệnh hẹn giờ nếu còn thời gian. Mỗi phần đo `ha_vi`, `ha_vi_native`, `timed`, kịch bản demo không giảm.
+- [ ] Tổ chức lại theo 4 trục của thầy ([ADR-0013](decisions/0013-multi-agent-theo-4-truc.md), thay ADR-0004): agent cá nhân (+ hoà giải), hằng ngày, phòng, cấp bậc, cộng điều phối. Thứ tự: (1) khung agent và truy vết, TC-16 — **xong 2026-12-11** (nhánh `feat/multi-agent`; số đo không đổi); (2) agent phòng — **xong 2026-12-11** (mỗi việc con do agent của phòng nó xử lý; không đề xuất thiết bị phòng khác; số đo không đổi); (3) hoà giải, TC-07; (4) agent hằng ngày nhận lệnh hẹn giờ nếu còn thời gian. Mỗi phần đo `ha_vi`, `ha_vi_native`, `timed`, kịch bản demo không giảm.
 - [ ] Agent hoà giải xung đột theo [ADR-0006](decisions/0006-hoa-giai-xung-dot.md); đo theo cách của MAP (3 kịch bản × 12 xung đột).
 - [x] Màn hình luồng (bước ③) hiển thị agent nào xử lý (xong 2026-12-11, TC-16).
 

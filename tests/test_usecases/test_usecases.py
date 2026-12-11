@@ -272,5 +272,6 @@ async def test_tc16_lenh_di_qua_nhieu_agent(client, login):
     # Thứ tự: điều phối hiểu câu → cá nhân đọc sở thích → phòng đề xuất → cấp bậc quyết.
     order = [agents.index(a) for a in ("dieu_phoi", "ca_nhan", "phong", "cap_bac")]
     assert order == sorted(order)
-    proposal = next(s for s in body["flow"] if s.get("node") == "specialists_aggregate")
-    assert "Phòng ngủ bố mẹ" in proposal["detail_vi"]
+    proposal = next(s for s in body["flow"] if s.get("node") == "room")
+    assert proposal["agent"] == "phong" and "Phòng ngủ bố mẹ" in proposal["title_vi"]
+    assert "dieu_hoa_phong_bo_me" in proposal["detail_vi"]

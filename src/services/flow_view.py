@@ -71,7 +71,9 @@ def build_flow(
         if event.get("node") == "understand":
             continue
         extra = {"latency_ms": event["latency_ms"]} if event.get("latency_ms") else {}
-        flow.append(_step("agent", node_title.get(str(event.get("node")), str(event.get("node"))),
+        title = (f"Đề xuất · {event.get('room')}" if event.get("node") == "room"
+                 else node_title.get(str(event.get("node")), str(event.get("node"))))
+        flow.append(_step("agent", title,
                           str(event.get("summary") or ""), node=event.get("node"),
                           **_agent_fields(str(event.get("agent"))), **extra))
     for conflict in state.get("conflicts") or []:

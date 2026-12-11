@@ -44,7 +44,6 @@ NODE_AGENT: dict[str, str] = {
     "infer_preferences": "ca_nhan",
     "rl_update": "ca_nhan",
     "memory_update": "ca_nhan",
-    "specialists_aggregate": "phong",
     "energy_optimizer": "phong",
     "deterministic_validate": "cap_bac",
     "policy_gate": "cap_bac",
@@ -95,21 +94,6 @@ def _preferences(view: dict[str, Any]) -> str:
     return "; ".join(learned) if learned else "Chưa học được sở thích cho việc này, dùng mặc định"
 
 
-def _proposals(view: dict[str, Any]) -> str:
-    from src.iot.registry import spec_for
-
-    by_room: dict[str, list[str]] = {}
-    for prop in view.get("device_proposals") or []:
-        for action in getattr(prop, "actions", []) or []:
-            spec = spec_for(action.device_id)
-            room = (spec.room if spec else "") or "chưa gán phòng"
-            target = ", ".join(f"{k}={v}" for k, v in (action.target or {}).items())
-            by_room.setdefault(room, []).append(f"{action.device_id} {action.action}" + (f"({target})" if target else ""))
-    if not by_room:
-        return "Không phòng nào có thiết bị phù hợp"
-    return "; ".join(f"{room}: {', '.join(items)}" for room, items in sorted(by_room.items()))
-
-
 def _energy(view: dict[str, Any]) -> str:
     plan = view.get("selected_plan")
     if plan is None:
@@ -144,7 +128,6 @@ _SUMMARIES: dict[str, Callable[[dict[str, Any]], str]] = {
     "manager_plan": _manager,
     "retrieve_memory": _memory,
     "infer_preferences": _preferences,
-    "specialists_aggregate": _proposals,
     "energy_optimizer": _energy,
     "deterministic_validate": _validate,
     "policy_gate": _policy,

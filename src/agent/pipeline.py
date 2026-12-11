@@ -62,7 +62,7 @@ from src.agent.planning.manager import build_subgoals
 from src.agent.preference.preference_store import PreferenceStore
 from src.agent.preference.state_encoder import encode_state
 from src.agent.schemas import DesiredOutcome, SemanticGoal, SufficiencyDecision
-from src.agent.specialists.registry import gather_proposals
+from src.agent.specialists.rooms import gather_by_room
 from src.agent.state import AgentState
 from src.agent.state_query import (
     answer_state_query,
@@ -2098,7 +2098,8 @@ def _specialists_aggregate_node(state: AgentState) -> dict[str, Any]:
     preference = state.get("preference_distribution")
     # Memory Evidence vào planning (spec §35, QC-06): profile_evidence (§24) là prior cho target số.
     profile = state.get("profile_evidence")
-    groups = gather_proposals(state["subgoals"], ctx, excluded=excluded, preference=preference, profile=profile)
+    # Agent phòng (ADR-0013): mỗi việc con do agent của phòng nó xử lý; không đề xuất thiết bị phòng khác.
+    groups = gather_by_room(state["subgoals"], ctx, excluded=excluded, preference=preference, profile=profile)
     flat = [p for g in groups for p in g]
     _apply_ledger_bounds(
         [action for proposal in flat for action in proposal.actions],
