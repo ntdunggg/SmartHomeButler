@@ -3,7 +3,7 @@
 - **Ngày ghi nhận:** 2026-12-11 (dòng sổ lỗi có từ trước)
 - **Commit kiểm tra:** `487bf57` (nhánh `feat/mediator`)
 - **Mức:** Chặn (TC-07; yêu cầu 4, trục "theo cá nhân")
-- **Trạng thái:** Đã sửa (nhánh `feat/mediator`, chưa commit)
+- **Trạng thái:** Đã sửa (commit `16b2cbc`)
 - **Script tái hiện:** `test_tc07_xung_dot_so_thich` trong `tests/test_usecases/test_usecases.py` (chạy với `--runxfail`)
 
 ---
