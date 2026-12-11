@@ -30,7 +30,7 @@ Khi xong một việc: đánh dấu ở đây, cập nhật `roadmap.md`, ghi `C
 Bước quan trọng nhất: nó định nghĩa “chạy đúng” và quyết định lỗi nào là *Chặn*.
 
 - [x] Chọn use case: 13 use case có test + 3 use case cho bước ③–⑤ → [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md).
-- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 13/15 đạt** (thêm TC-14 cho yêu cầu 2, TC-15 cho yêu cầu 3); 2 cái hỏng do lỗi 12, 13 (đánh dấu `xfail(strict=True)`).
+- [x] Mỗi use case là một test nghiệm thu qua API thật (`tests/test_usecases/`). **Hiện 14/16 đạt** (thêm TC-14 cho yêu cầu 2, TC-15 cho yêu cầu 3, TC-16 cho yêu cầu 4); 2 cái hỏng do lỗi 12, 13 (đánh dấu `xfail(strict=True)`).
 - [x] Rà sổ lỗi: lỗi 01 lên **Chặn** (TC-04); ghi thêm lỗi 11 (Cao), 12 (Chặn, bước ⑤), 13.
 - [x] **Thầy đã duyệt danh sách** (2026-11-23, tài liệu `docs/gui-thay/dac-ta-use-case.md`).
 - [ ] Bộ câu biến thể cho từng use case (`evals/datasets/usecases.jsonl`, 5–10 cách nói) để tính độ chính xác theo use case — làm cùng bước ④.
@@ -80,9 +80,9 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
 ## ⑤ Multi-agent (yêu cầu 4)
 
-- [ ] Tổ chức lại thành 8 agent theo [ADR-0004](decisions/0004-multi-agent.md): Butler, Safety, Personal, Mediator, Routine, Energy, Room/Device, Q&A.
+- [ ] Tổ chức lại theo 4 trục của thầy ([ADR-0013](decisions/0013-multi-agent-theo-4-truc.md), thay ADR-0004): agent cá nhân (+ hoà giải), hằng ngày, phòng, cấp bậc, cộng điều phối. Thứ tự: (1) khung agent và truy vết, TC-16 — **xong 2026-12-11** (nhánh `feat/multi-agent`; số đo không đổi); (2) agent phòng; (3) hoà giải, TC-07; (4) agent hằng ngày nhận lệnh hẹn giờ nếu còn thời gian. Mỗi phần đo `ha_vi`, `ha_vi_native`, `timed`, kịch bản demo không giảm.
 - [ ] Agent hoà giải xung đột theo [ADR-0006](decisions/0006-hoa-giai-xung-dot.md); đo theo cách của MAP (3 kịch bản × 12 xung đột).
-- [ ] Màn hình luồng (bước ③) hiển thị agent nào xử lý.
+- [x] Màn hình luồng (bước ③) hiển thị agent nào xử lý (xong 2026-12-11, TC-16).
 
 ---
 
@@ -121,7 +121,7 @@ Không chạy `--split holdout` trong lúc sửa; holdout chỉ chạy khi lấy
 | Quyết định | Ai chốt | Cần trước |
 |---|---|---|
 | Hạn demo / nộp | Thầy | Xếp lịch cả kế hoạch |
-| Kiến trúc 8 agent, agent hoà giải | Thầy | ⑤ |
+| Góp ý về cách chia 4 trục ([ADR-0013](decisions/0013-multi-agent-theo-4-truc.md)) và agent hoà giải ([ADR-0006](decisions/0006-hoa-giai-xung-dot.md)) | Thầy | ⑤ (nhóm đã chốt để làm trước) |
 | Giới hạn hẹn giờ, quy tắc chạy bù, cặp hành động nghịch đảo (lỗi 02 đợt 2) | Nhóm | Bộ hẹn giờ thật |
 
 Đã chốt: phạm vi chỉ mô phỏng, tầng thiết bị theo Home Assistant ([ADR-0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md), thầy chốt 2026-11-30); thứ tự bước ③: lỗi 03 → giả lập MQTT → màn hình luồng; từ mức độ và `magnitude` dạng chuỗi (lỗi 01, 2026-11-24); danh sách use case demo (thầy duyệt 2026-11-23, [`kich-ban-kiem-thu.md`](kich-ban-kiem-thu.md)); bước nhảy tương đối 15/30/50 ([ADR-0007](decisions/0007-buoc-nhay-tuong-doi.md)); lỗi 02 đợt 1 chỉ chặn thực thi ngay, dùng regex; thứ tự ưu tiên 5 bước ([ADR-0008](decisions/0008-uu-tien-theo-yeu-cau-cua-thay.md)).

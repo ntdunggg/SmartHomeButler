@@ -259,3 +259,18 @@ async def test_tc15_tab_thong_ke(client, login):
     assert online["accuracy_as_wished"] == 1.0 and online["feedback"]["accepted"] == 1
     offline = (await client.get("/api/v1/stats/offline", headers=bo)).json()
     assert {"latest", "series", "total_runs"} <= set(offline)
+
+
+# --- TC-16 ------------------------------------------------------------------------
+async def test_tc16_lenh_di_qua_nhieu_agent(client, login):
+    """Yêu cầu 4 (ADR-0013): một lệnh đi qua nhiều agent theo 4 trục; luồng ghi agent nào làm gì."""
+    bo = await login("bo")
+    body = await _send(client, bo, "Nóng quá.", location="Phòng ngủ bố mẹ")
+    agents = [s.get("agent") for s in body["flow"] if s.get("agent")]
+    for agent in ("dieu_phoi", "ca_nhan", "phong", "cap_bac"):
+        assert agent in agents, agents
+    # Thứ tự: điều phối hiểu câu → cá nhân đọc sở thích → phòng đề xuất → cấp bậc quyết.
+    order = [agents.index(a) for a in ("dieu_phoi", "ca_nhan", "phong", "cap_bac")]
+    assert order == sorted(order)
+    proposal = next(s for s in body["flow"] if s.get("node") == "specialists_aggregate")
+    assert "Phòng ngủ bố mẹ" in proposal["detail_vi"]

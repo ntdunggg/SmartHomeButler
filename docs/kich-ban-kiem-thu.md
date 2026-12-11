@@ -9,7 +9,7 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 
 ## Tổng quan
 
-**Hiện tại: 13/15 kịch bản đạt** (14 test, vì TC-01 có 2 test; cập nhật 2026-12-10: thêm TC-15 cho yêu cầu 3). 2 kịch bản hỏng vì 2 lỗi đã ghi sổ; tất cả hỏng đúng ở điều kiện nghiệm thu, không phải do test.
+**Hiện tại: 14/16 kịch bản đạt** (15 test, vì TC-01 có 2 test; cập nhật 2026-12-11: thêm TC-16 cho yêu cầu 4). 2 kịch bản hỏng vì 2 lỗi đã ghi sổ; tất cả hỏng đúng ở điều kiện nghiệm thu, không phải do test.
 
 | TC | Kịch bản | Use case | Yêu cầu của thầy | Thể hiện | Trạng thái | Lỗi chặn | Sửa ở bước |
 |---|---|---|---|---|---|---|---|
@@ -28,12 +28,8 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 | 13 | Thêm “Đèn cầu thang” qua giao diện → ra lệnh bằng tên → bật | UC-08 | 2 | Kho thiết bị động | ✅ Đạt | — | — |
 | 14 | Thiết bị giả lập tự khai báo qua MQTT → xuất hiện trên giao diện → điều khiển được bằng lời; xem luồng thực thi của lệnh | UC-17, UC-18 | 2 | Giả lập qua MQTT, màn hình luồng | ✅ Đạt | — | — |
 | 15 | Xem tab thống kê: độ chính xác theo bộ đo và theo mong muốn người dùng (phản hồi, chỉnh tay) | UC-19 | 3 | Tab thống kê | ✅ Đạt | — | — |
+| 16 | Một lệnh đi qua nhiều agent theo 4 trục (điều phối → cá nhân → phòng → cấp bậc), màn hình luồng hiển thị agent nào làm gì | UC-18 | 4 | Multi-agent, truy vết | ✅ Đạt | — | — |
 
-**Sẽ thêm khi làm tới bước tương ứng** (chưa có test):
-
-| TC | Kịch bản | Use case | Yêu cầu | Bước |
-|---|---|---|---|---|
-| 16 | Một lệnh đi qua nhiều agent (Butler → Personal → Room → Safety), màn hình luồng hiển thị agent nào quyết định gì | UC-18 | 4 | ⑤ |
 
 ## Chi tiết
 
@@ -68,6 +64,8 @@ Mỗi kịch bản: người nói, trạng thái ban đầu, các lượt, kết
 **TC-14 · Thiết bị giả lập qua MQTT.** Tiến trình giả lập tự khai báo “Đèn ban công” (phòng Ban công) theo MQTT Discovery. Đúng: thiết bị có trên giao diện; bố nói “Bật đèn ban công.” thì lệnh đi qua MQTT tới thiết bị ảo, thiết bị xác nhận, đèn bật; phản hồi mang luồng thực thi có lệnh MQTT và xác nhận. Đạt từ 2026-12-03 ([ADR-0010](decisions/0010-giao-thuc-mqtt-gia-lap.md)).
 
 **TC-15 · Tab thống kê.** Bố nói “Bật đèn chùm phòng khách.” rồi bấm 👍. Đúng: tab Thống kê cho “đúng ý người dùng” 100% và 1 phản hồi đồng ý; phần bộ đo liệt kê các lần đo. Đạt từ 2026-12-10 ([ADR-0012](decisions/0012-chi-so-thong-ke.md)).
+
+**TC-16 · Lệnh đi qua nhiều agent.** Bố ở phòng ngủ bố mẹ nói “Nóng quá.” Đúng: luồng ghi lần lượt Điều phối (hiểu câu, chia việc), Agent cá nhân (sở thích đã học), Agent phòng (đề xuất cho Phòng ngủ bố mẹ), Agent cấp bậc (kiểm tra, quyền). Đạt từ 2026-12-11 ([ADR-0013](decisions/0013-multi-agent-theo-4-truc.md)).
 
 ## Cần thầy góp ý
 

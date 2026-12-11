@@ -33,6 +33,7 @@ from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
+from src.agent.agents import record_node as record_agent_step
 from src.agent.cognitive.ledger import LedgerStore
 from src.agent.cognitive.ledger_updater import numeric_bounds_for, update_ledger
 from src.agent.feedback.interpreter import interpret_feedback
@@ -2432,6 +2433,8 @@ def _timed_node(name: str, node):  # noqa: ANN001, ANN201
         result = node(state)
         timings = dict(state.get("node_latency_ms") or {})
         timings[name] = round((time.perf_counter() - started) * 1000, 3)
+        # Truy vết agent nào làm bước này (ADR-0013, TC-16); không đổi kết quả của node.
+        record_agent_step(name, dict(state), dict(result or {}), timings[name])
         return {**result, "node_latency_ms": timings}
 
     return _wrapped
@@ -2475,9 +2478,9 @@ def build_pipeline(deps: PipelineDeps | None = None):
     g.add_node("specialists_aggregate", _timed_node("specialists_aggregate", _specialists_aggregate_node))
     g.add_node("energy_optimizer", _timed_node("energy_optimizer", _energy_optimizer_node))
     g.add_node("deterministic_validate", _timed_node("deterministic_validate", _validate_node))
-    g.add_node("policy_gate", _policy_gate_node)
-    g.add_node("confirm", _confirm_node)
-    g.add_node("reject", _reject_node)
+    g.add_node("policy_gate", _timed_node("policy_gate", _policy_gate_node))
+    g.add_node("confirm", _timed_node("confirm", _confirm_node))
+    g.add_node("reject", _timed_node("reject", _reject_node))
     g.add_node("execute", _make_execute_node(deps))
     g.add_node("observe", _observe_node)
     g.add_node("audit", _make_audit_node(deps))

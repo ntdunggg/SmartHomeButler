@@ -1,6 +1,6 @@
 # ADR-0004: Multi-agent kết hợp nhiều kiểu tổ chức, LLM chỉ ở hai agent
 
-- **Trạng thái:** Đề xuất
+- **Trạng thái:** Bị thay thế bởi [ADR-0013](0013-multi-agent-theo-4-truc.md)
 - **Ngày:** 2026-11-08
 - **Người quyết định:** Nhóm G10, chờ thầy góp ý
 

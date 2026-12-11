@@ -26,7 +26,7 @@ Sửa lỗi hay thêm tính năng nhỏ thì chỉ cần ghi trong [`CHANGELOG`]
 | [0001](0001-llm-de-xuat-code-kiem-tra.md) | LLM chỉ đề xuất, code tất định quyết định thực thi; không chuyển sang ReAct | Đã chấp nhận | 2026-11-08 |
 | [0002](0002-tang-thiet-bi-theo-home-assistant.md) | Tầng thiết bị theo mô hình Home Assistant, kho thiết bị đọc từ DB | Đã chấp nhận | 2026-11-08 |
 | [0003](0003-giao-thuc-danh-gia.md) | Đánh giá theo giao thức khách quan và benchmark công khai | Đã chấp nhận | 2026-11-08 |
-| [0004](0004-multi-agent.md) | Multi-agent kết hợp nhiều kiểu tổ chức, LLM chỉ ở hai agent | Đề xuất | 2026-11-08 |
+| [0004](0004-multi-agent.md) | Multi-agent kết hợp nhiều kiểu tổ chức, LLM chỉ ở hai agent | Bị thay thế bởi ADR-0013 | 2026-11-08 |
 | [0005](0005-mo-hinh-ngon-ngu.md) | Dùng Gemini gói miễn phí và đường chỉ luật; chưa tự huấn luyện model | Đã chấp nhận | 2026-11-08 |
 | [0006](0006-hoa-giai-xung-dot.md) | Hoà giải xung đột giữa thành viên theo quy trình MAP | Đề xuất | 2026-11-08 |
 | [0007](0007-buoc-nhay-tuong-doi.md) | Câu tương đối dùng ba nấc đã khai báo (độ sáng 15/30/50) cho cả hai nhánh | Đã chấp nhận | 2026-11-08 |
@@ -35,3 +35,4 @@ Sửa lỗi hay thêm tính năng nhỏ thì chỉ cần ghi trong [`CHANGELOG`]
 | [0010](0010-giao-thuc-mqtt-gia-lap.md) | Giả lập thiết bị là tiến trình riêng, nói chuyện với backend qua MQTT (Discovery, xác nhận theo `request_id`) | Đã chấp nhận | 2026-12-03 |
 | [0011](0011-ha-vi-khong-anh-xa.md) | Bộ đo `ha_vi_native`: câu của HA giữ nguyên, mỗi file test là một nhà riêng (không ánh xạ) | Đã chấp nhận | 2026-12-10 |
 | [0012](0012-chi-so-thong-ke.md) | Chỉ số tab thống kê: offline từ bộ đo; online là độ chính xác theo mong muốn (không bị từ chối, không bị chỉnh tay trong 5 phút), tỉ lệ hỏi lại, phản hồi | Đã chấp nhận | 2026-12-10 |
+| [0013](0013-multi-agent-theo-4-truc.md) | Multi-agent chia theo 4 trục của thầy: agent cá nhân (+ hoà giải), hằng ngày, phòng, cấp bậc, cộng điều phối | Đã chấp nhận | 2026-12-11 |

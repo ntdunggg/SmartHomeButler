@@ -1654,6 +1654,13 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .flow-stage { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); min-width: 78px; }
 .flow-title { font-size: 14px; color: var(--text); }
 .flow-detail { font-size: 13px; color: var(--text-muted); margin-top: 3px; line-height: 1.5; overflow-wrap: anywhere; }
+.flow-agents { font-size: 12px; margin: -4px 0 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--text-dim); }
+.flow-agent { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--glass-border-strong); color: var(--text); }
+.flow-agent.agent-dieu_phoi { border-color: var(--accent); color: var(--accent); }
+.flow-agent.agent-ca_nhan { border-color: var(--green); color: var(--green); }
+.flow-agent.agent-hang_ngay { border-color: var(--amber); color: var(--amber); }
+.flow-agent.agent-phong { border-color: #B38CFF; color: #B38CFF; }
+.flow-agent.agent-cap_bac { border-color: var(--red); color: var(--red); }
 .flow-chip { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--glass2); color: var(--text-muted); }
 .flow-chip.mqtt { background: var(--accent-dim); color: var(--accent); }
 .flow-latency { font-size: 12px; color: var(--amber); }
@@ -6409,8 +6416,23 @@ function rememberFlow(message, res) {
 
 const FLOW_STAGE_LABEL = {
   utterance: 'Câu nói', understanding: 'Hiểu câu', decision: 'Quyết định',
-  device_command: 'Lệnh MQTT', device_ack: 'Thiết bị', result: 'Kết quả', reply: 'Trả lời',
+  device_command: 'Lệnh MQTT', device_ack: 'Thiết bị', result: 'Kết quả', reply: 'Trả lời', agent: 'Agent',
 };
+// Agent theo 4 trục của thầy (ADR-0013) — nhãn và thứ tự hiển thị.
+const FLOW_AGENT_ORDER = ['dieu_phoi', 'ca_nhan', 'hang_ngay', 'phong', 'cap_bac'];
+
+function flowAgentChip(step) {
+  if (!step.agent) return '';
+  const axis = step.axis_vi ? ` title="Trục: ${escapeHtml(step.axis_vi)}"` : '';
+  return `<span class="flow-agent agent-${escapeHtml(step.agent)}"${axis}>${escapeHtml(step.agent_vi || step.agent)}</span>`;
+}
+
+function flowAgentsSummary(steps) {
+  const seen = new Map();
+  steps.forEach(s => { if (s.agent && !seen.has(s.agent)) seen.set(s.agent, s); });
+  const list = FLOW_AGENT_ORDER.filter(a => seen.has(a)).map(a => flowAgentChip(seen.get(a)));
+  return list.length ? `<div class="flow-agents"><span class="stats-muted">Agent tham gia:</span> ${list.join(' → ')}</div>` : '';
+}
 
 function flowStepHTML(step) {
   const state = step.ok === true ? 'ok' : step.ok === false ? 'bad' : 'neutral';
@@ -6424,7 +6446,7 @@ function flowStepHTML(step) {
     <span class="flow-dot"></span>
     <div class="flow-body">
       <div class="flow-row"><span class="flow-stage">${escapeHtml(FLOW_STAGE_LABEL[step.stage] || step.stage)}</span>
-        <span class="flow-title">${escapeHtml(step.title_vi || '')}</span>${transport}${latency}</div>
+        <span class="flow-title">${escapeHtml(step.title_vi || '')}</span>${flowAgentChip(step)}${transport}${latency}</div>
       ${step.detail_vi ? `<div class="flow-detail">${escapeHtml(step.detail_vi)}</div>` : ''}
       ${topic}${payload}
     </div>
@@ -6447,6 +6469,7 @@ function renderFlowPage() {
         <span class="flow-card-msg">“${escapeHtml(item.message)}”</span>
         <span class="flow-card-meta">${item.at.toLocaleTimeString('vi-VN')} · ${item.latency ?? '--'} ms</span>
       </header>
+      ${flowAgentsSummary(item.steps)}
       <ol class="flow-steps">${item.steps.map(flowStepHTML).join('')}</ol>
     </section>`).join('');
   }
