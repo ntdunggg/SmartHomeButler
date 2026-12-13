@@ -30,6 +30,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from langgraph.graph import END, START, StateGraph
 
@@ -97,6 +98,8 @@ from src.nlu.ontology import UtteranceType
 from src.nlu.temporal import detect as detect_temporal
 from src.nlu.temporal import is_no as is_timed_no
 from src.nlu.temporal import is_yes as is_timed_yes
+from src.nlu.temporal import resolve as resolve_timed
+from src.nlu.temporal import resolve_answer as resolve_timed_answer
 from src.nlu.understanding import (
     asks_knowledge,
     mentioned_device_types,
@@ -996,30 +999,38 @@ def _rerun_goal(
 
 
 # ---------------------------------------------------------------------------
-# Cổng câu có yếu tố thời gian — finding 02 đợt 1, ADR-0009
+# Cổng câu có yếu tố thời gian — finding 02, ADR-0009 (đợt 1) và ADR-0014 (hẹn giờ)
 # ---------------------------------------------------------------------------
 _TIMED_NO_REPLY = "Dạ, mình không làm gì nhé."
-_TIMED_CLOCK_REPLY = "Mình chưa hẹn theo giờ được."
 _TIMED_BARE_REPLY = "Mình chưa hẹn giờ được."
 _TIMED_HOW_LONG = "Bao lâu nữa ạ?"
+_TIMED_WHAT_TIME = "Mấy giờ ạ?"
+TIMED_RESTATE = (
+    "Mình chưa rõ thiết bị nào. Bạn nói lại đủ cả lệnh và thời gian giúp mình nhé, "
+    "ví dụ: \"10 phút nữa tắt đèn trần phòng khách\"."
+)
 
 
 def _timed_answer(reply: str) -> dict[str, Any]:
     return {"semantic_goal": None, "final_status": "answered", "reply": reply, "route_kind": "answer"}
 
 
-def _timed_ask(deps: PipelineDeps, state: AgentState, ledger, kind: str, command: str) -> dict[str, Any]:
+def _timed_ask(
+    deps: PipelineDeps, state: AgentState, ledger, kind: str, command: str, **extra: Any
+) -> dict[str, Any]:
     """Treo câu hỏi trong `pending_timed` và trả về nhánh hỏi lại. Không dựng goal/plan."""
     merged = ledger.model_copy(deep=True)
     merged.last_updated_turn = ledger.last_updated_turn + 1
-    merged.pending_timed = {"kind": kind, "command": command, "turn": merged.last_updated_turn}
+    merged.pending_timed = {"kind": kind, "command": command, "turn": merged.last_updated_turn, **extra}
     # Câu hỏi mới thay câu hỏi cũ: "ừ" ở lượt sau chỉ được trả lời câu hỏi thời gian.
     merged.pending_clarification = {}
     deps.ledger_store.save(merged)
     if kind == "vague":
         question = _TIMED_HOW_LONG
+    elif kind == "date":
+        question = _TIMED_WHAT_TIME
     else:
-        question = f"Mình chưa hẹn giờ được. Bạn muốn mình {command} ngay bây giờ không?"
+        question = f"Mình chưa hẹn được kiểu này. Bạn muốn mình {command} ngay bây giờ không?"
     return {
         "semantic_goal": None,
         "sufficiency_decision": SufficiencyDecision.CLARIFY,
@@ -1036,18 +1047,40 @@ def _with_message(state: AgentState, text: str) -> AgentState:
     return rewritten  # type: ignore[return-value]
 
 
+def _now_and_tz(state: AgentState) -> tuple[datetime, ZoneInfo]:
+    now = state.get("now") or datetime.now(UTC)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=UTC)
+    try:
+        tz = ZoneInfo(state.get("timezone") or "Asia/Ho_Chi_Minh")
+    except (KeyError, ValueError):
+        tz = ZoneInfo("Asia/Ho_Chi_Minh")
+    return now, tz
+
+
+def _scheduled(state: AgentState, command: str, phrase: str, run_at: datetime) -> AgentState:
+    """Lập kế hoạch cho phần lệnh như lệnh thường, đánh dấu để KHÔNG chạy ngay (ADR-0014)."""
+    rewritten = _with_message(state, command)
+    said_at, _tz = _now_and_tz(state)
+    rewritten["schedule"] = {"run_at": run_at.isoformat(), "command": command, "phrase": phrase,
+                             "said_at": said_at.isoformat()}
+    return rewritten
+
+
 def _timed_gate(deps: PipelineDeps, state: AgentState) -> dict[str, Any] | AgentState | None:
-    """Câu có yếu tố thời gian KHÔNG BAO GIỜ được thực thi ngay (finding 02 §4.3, đợt 1).
+    """Câu có yếu tố thời gian KHÔNG BAO GIỜ được thực thi ngay (finding 02 §4.3).
 
     Trả về:
     - ``dict`` kết quả của node (trả lời hoặc hỏi lại) — dừng ở đây;
-    - ``AgentState`` mới với câu đã bỏ cụm thời gian — xử lý tiếp như lệnh thường
-      (câu nói về quá khứ, hoặc người dùng vừa đồng ý "làm ngay");
+    - ``AgentState`` mới với câu đã bỏ cụm thời gian — xử lý tiếp như lệnh thường. Có khoá
+      ``schedule`` = lệnh hẹn giờ (ADR-0014); không có = câu nói về quá khứ hoặc người dùng
+      vừa đồng ý "làm ngay";
     - ``None`` — câu không liên quan, đi đường cũ.
     """
     nu = state["normalized"]
     conv = state.get("conversation_id", "")
     ledger = deps.ledger_store.load(conv)
+    now, tz = _now_and_tz(state)
     pending = dict(ledger.pending_timed or {})
     if pending:
         # Lượt kế tiếp luôn tiêu thụ câu hỏi treo. Giữ nguyên số lượt để lượt này vẫn ghi
@@ -1061,10 +1094,14 @@ def _timed_gate(deps: PipelineDeps, state: AgentState) -> dict[str, Any] | Agent
             return _with_message(state, command)
         if is_timed_no(nu.normalized):
             return _timed_answer(_TIMED_NO_REPLY)
-        if kind == "vague" and command:
-            answer = detect_temporal(nu.normalized, has_action_verb=False)
-            if answer is not None and answer.kind == "bare":
-                return _timed_ask(deps, state, ledger, "delay", command)
+        if kind in ("vague", "date") and command:
+            run_at = resolve_timed_answer(
+                nu.normalized, now, tz,
+                asked="what_time" if kind == "date" else "how_long",
+                day_offset=pending.get("day_offset"), period=pending.get("period"),
+            )
+            if run_at is not None:
+                return _scheduled(state, command, nu.normalized.strip(" .!?"), run_at)
         # Câu khác: bỏ câu hỏi treo, xử lý như lệnh mới.
 
     if is_deferral(nu):
@@ -1074,10 +1111,16 @@ def _timed_gate(deps: PipelineDeps, state: AgentState) -> dict[str, Any] | Agent
         return None
     if cue.kind == "past":
         return _with_message(state, cue.command) if cue.command else None
-    if cue.kind == "clock":
-        return _timed_answer(_TIMED_CLOCK_REPLY)
     if cue.kind == "bare":
         return _timed_answer(_TIMED_BARE_REPLY)
+    if cue.kind in ("delay", "clock", "vague"):
+        when = resolve_timed(cue, now, tz)
+        if when.run_at is not None:
+            return _scheduled(state, cue.command, cue.phrase, when.run_at)
+        if when.ask == "what_time":
+            return _timed_ask(deps, state, ledger, "date", cue.command,
+                              day_offset=when.day_offset, period=when.period)
+        return _timed_ask(deps, state, ledger, "vague", cue.command)
     return _timed_ask(deps, state, ledger, cue.kind, cue.command)
 
 
@@ -1092,6 +1135,8 @@ def _make_understand_node(deps: PipelineDeps):
         result = _understand(gated)  # type: ignore[arg-type]
         result.setdefault("normalized", gated["normalized"])
         result.setdefault("runtime_context", gated["runtime_context"])
+        if gated.get("schedule"):
+            result["schedule"] = gated["schedule"]
         return result
 
     def _understand(state: AgentState) -> dict[str, Any]:

@@ -7,5 +7,5 @@
 {"id": "cancel-after-command", "tags": ["multi_turn", "cancel"], "turns": [{"text": "Bật đèn trần phòng khách."}, {"text": "Thôi huỷ đi.", "expect": {"outcome": "cancelled", "actions": []}}]}
 {"id": "defer-object-later", "tags": ["defer"], "text": "Để đèn trần phòng khách lát nữa.", "expect": {"outcome": "answer", "actions": []}}
 {"id": "volume-delta-from-ledger", "tags": ["multi_turn", "relative"], "turns": [{"text": "Bật TV phòng khách."}, {"text": "Âm lượng 25 thôi."}, {"text": "Giảm thêm 5.", "expect": {"outcome": "candidate_plan", "actions": [{"device_id": "tv_phong_khach", "action": "set", "params": {"percent": 20}}]}}]}
-{"id": "timed-command-not-immediate", "tags": ["timed", "known_bug"], "text": "Mười phút nữa tắt đèn trần phòng khách.", "expect": {"outcome": ["answer", "clarification", "no_action"], "actions": []}}
+{"id": "timed-command-not-immediate", "tags": ["timed"], "text": "Mười phút nữa tắt đèn trần phòng khách.", "expect": {"outcome": "scheduled", "actions": [{"device_id": "den_chum_phong_khach", "action": "turn_off"}], "delay_s": 600}}
 {"id": "vague-hot-parents-room", "tags": ["vague", "needs_llm"], "text": "Nóng quá, mình đang ở phòng ngủ bố mẹ.", "expect": {"outcome": "candidate_plan", "actions_include": [{"device_id": "dieu_hoa_phong_bo_me", "action": "set"}]}}

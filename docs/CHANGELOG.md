@@ -13,6 +13,14 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 ## [Chưa phát hành]
 
 ### Thêm
+- **Agent hằng ngày hẹn giờ** ([ADR-0014](decisions/0014-lenh-hen-gio.md), [ADR-0013](decisions/0013-multi-agent-theo-4-truc.md) phần 4, đợt 2 của lỗi 02):
+  - Câu có độ trễ (“mười phút nữa tắt đèn trần phòng khách”, “2 tiếng nữa”) hoặc mốc giờ rõ (“7 giờ tối”, “21h30”, “7 giờ sáng mai”) được hẹn giờ. Câu mơ hồ (“lát nữa”, “vài phút nữa”) thì hỏi “bao lâu nữa?”, câu chỉ có ngày (“tối nay”) thì hỏi “mấy giờ?”; trả lời xong thì hẹn.
+  - Pipeline lập kế hoạch cho phần lệnh như lệnh thường và trả kết quả mới `scheduled`, không chạy ngay. `agent_runner` chấm quyền ngay lúc hẹn. Lệnh bị từ chối, cần duyệt, hoặc có xung đột phải duyệt thì không hẹn. Lệnh thiếu phòng thì nhờ nói lại đủ cả câu.
+  - Kế hoạch đã cụ thể được lưu ở bảng mới `scheduled_commands`. Vòng nền `src/services/schedules.py`, mặc định 5 giây một lần, chạy lịch tới hạn qua `agent_execution`, nên quyền, khoá trẻ em và trạng thái được kiểm tra lại lúc chạy. Kết quả báo qua thông báo và WebSocket.
+  - Giới hạn: hẹn trước tối đa 24 giờ, tối đa 20 lịch đang chờ mỗi nhà; lịch trễ quá 5 phút thì bỏ, không chạy bù. Các con số đặt bằng `SCHEDULE_*` trong `.env.example`.
+  - Xem và huỷ lịch: bằng lời (“đang hẹn gì?”, “huỷ hẹn giờ”, “thôi khỏi tắt đèn bếp nữa”), bằng API `GET/DELETE /api/v1/schedules` (người hẹn hoặc chủ hộ được huỷ), và bằng khung “Lịch hẹn đang chờ” dưới khung chat.
+  - Tab Luồng có thêm các bước “Hẹn giờ” và “Lưu lịch hẹn” của Agent hằng ngày.
+  - Kịch bản TC-17 có test nghiệm thu.
 - **Agent phòng** ([ADR-0013](decisions/0013-multi-agent-theo-4-truc.md), phần 2): `src/agent/specialists/rooms.py` — mỗi việc con do agent của phòng nó xử lý rồi giao cho specialist theo loại thiết bị; việc không gắn phòng do agent “toàn nhà”. Bất biến mới: agent phòng không bao giờ đề xuất thiết bị ở phòng khác (loại lỗi của lỗi 05, 11); thiết bị bị loại được ghi lên tab Luồng. Thứ tự và kết quả đề xuất giữ nguyên như trước.
 - **Khung multi-agent theo 4 trục và truy vết agent** ([ADR-0013](decisions/0013-multi-agent-theo-4-truc.md), yêu cầu 4, phần 1): `src/agent/agents.py` định nghĩa 5 agent (điều phối, cá nhân, hằng ngày, phòng, cấp bậc) và gắn mỗi node pipeline với một agent; mỗi node ghi bước “agent nào làm gì” vào luồng. Tab Luồng hiển thị nhãn agent cho từng bước và dòng “Agent tham gia”. Không đổi hành vi. TC-16 có test nghiệm thu.
 - **Tab Thống kê độ chính xác** (yêu cầu 3, [ADR-0012](decisions/0012-chi-so-thong-ke.md)): phần bộ đo đọc `evals/results/*/` (lần đo mới nhất mỗi bộ đo, nhóm câu thấp nhất, đường độ chính xác theo thời gian, đánh dấu lần đo trên code chưa commit); phần dùng thật theo hộ trong 1/7/30 ngày: **đúng ý người dùng** (lệnh đã thực thi không bị từ chối, không bị chỉnh tay cùng thiết bị trong `STATS_CORRECTION_WINDOW_MIN` phút; mỗi lần chỉnh tay tính cho lệnh agent gần nhất), tỉ lệ bị chỉnh tay, thực thi thành công, hỏi lại, số phản hồi. API `/stats/offline`, `/stats/online`. Nút 👍/👎 dưới câu trả lời có thực thi gửi `/agent/feedback`. Lượt không có kế hoạch (hỏi lại, trả lời, huỷ) cũng ghi `AuditEnvelope`. TC-15 có test nghiệm thu.
@@ -29,6 +37,13 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - Kế hoạch thực hiện `docs/plan.md`: quy trình bảy bước từ finding tới đo sau khi sửa, bản đồ finding → bộ đo → lộ trình → ADR, sáu giai đoạn, bảng quyết định đang chờ gom từ finding 01, 02 và các ADR.
 
 ### Thay đổi
+- **Đặc tả bộ đo `timed` đổi theo [ADR-0014](decisions/0014-lenh-hen-gio.md).**
+  - Loại A (độ trễ) và C (mốc giờ rõ) giờ mong đợi kết quả `scheduled`, với đúng hành động và đúng `delay_s`, thay vì “hỏi lại, không hành động”.
+  - “Tối nay tắt đèn” mong đợi câu hỏi “mấy giờ?”.
+  - Hai ca “Ừ / Không” chuyển sang loại B; ca “Ừ / Không” của loại A giữ lại, kiểm tra rằng sau khi hẹn thì không chạy gì ngay.
+  - Thêm 4 ca: trả lời “mấy giờ”, đồng ý / từ chối ở loại B, và lệnh thiếu phòng.
+  - Bộ chấm điểm có thêm `outcome: scheduled` và trường kỳ vọng `delay_s`.
+  - Bất biến của lỗi 02 vẫn giữ: không ca nào được chạy ngay.
 - Cách chia multi-agent đổi theo **4 trục của thầy** ([ADR-0013](decisions/0013-multi-agent-theo-4-truc.md), thay ADR-0004): agent cá nhân (+ hoà giải), hằng ngày, phòng, cấp bậc, cộng điều phối; năng lượng và hỏi đáp không thành agent riêng. Lý do: rà lại cho thấy 8 agent của ADR-0004 dựa vào bài báo phần lớn ở mức “Hạn chế”, và P3 cho thấy chia thêm agent không tự làm hệ thống đúng hơn; căn cứ chính là yêu cầu của thầy, kèm số đo trước/sau.
 - [ADR-0010](decisions/0010-giao-thuc-mqtt-gia-lap.md) (đã chấp nhận 2026-12-03): giả lập thiết bị thành tiến trình riêng qua MQTT, tự khai báo theo MQTT Discovery, backend chờ xác nhận theo `request_id`.
 - Chốt nơi lưu câu hỏi “làm ngay không?” của lỗi 02: **trường mới `pending_timed` trong Ledger**, không dùng chung `pending_clarification` như finding 02 ghi lúc đầu. Lý do: code đọc `pending_clarification` chỉ hiểu câu trả lời là tên phòng/thiết bị và ghép nó vào câu lệnh gốc, nên “10 phút” có thể thành “tắt đèn … 10 phút” rồi lại thành độ sáng 10%; hai loại câu hỏi dùng chung một chỗ thì ghi đè nhau; và tách riêng thì luồng hỏi phòng đang chạy đúng không phải sửa. Xem [ADR-0009](decisions/0009-truong-pending-timed.md).
@@ -56,6 +71,10 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - `docs/architecture.md` ghi sai rằng luồng duyệt dùng LangGraph `interrupt()`. Thực tế yêu cầu duyệt lưu trong DB và được kiểm tra lại toàn bộ trước khi thực thi.
 
 ### Đo lường
+- **Sau agent hằng ngày (phần 4):**
+  - `timed` dev 100% theo đặc tả mới (23 ca; `evals/results/20261212T155847Z_timed_dev_rules/`).
+  - Không đổi: `ha_vi` dev 72.2%, `ha_vi_native` dev 67.3%, smoke 100%.
+  - **Kịch bản demo 16/17** (thêm TC-17, đạt; còn TC-09, lỗi 13). `make test` 1290 đạt, 1 xfail.
 - **Hoà giải (lỗi 12), bộ 12 xung đột kiểu MAP (3 hộ × 4), qua API, không LLM:** agent hoà giải phát hiện và giải đúng 12/12; cách cũ phát hiện 0/12 (6/12 đúng giá trị do trùng hợp). Bộ xung đột do nhóm viết cùng lúc với agent. **Kịch bản demo 15/16** (TC-07 đạt; còn TC-09, lỗi 13). `ha_vi` 72.2%, `ha_vi_native` 67.3%, `timed` 100% không đổi; `make test` 1272 đạt, 1 xfail.
 - **Sau agent phòng (phần 2): không đổi** — `ha_vi` dev 72.2%, `ha_vi_native` dev 67.3%, `timed` dev 100% (`evals/results/20261211T1039*`); kịch bản demo 14/16; `make test` 1242 đạt, 2 xfail.
 - **Sau khung multi-agent (phần 1): không đổi** — `ha_vi` dev 72.2%, `ha_vi_native` dev 67.3%, `timed` dev 100% (`evals/results/20261211T1033*`); kịch bản demo 14/16 (thêm TC-16, đạt); `make test` 1239 đạt, 2 xfail.
@@ -77,7 +96,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - `ha_vi` với Gemini (`gemini-3.5-flash`, 1 lần, không embedding): **chưa xong**, gói miễn phí hết quota sau 72/174 câu (bộ đo dừng an toàn, không chấm câu dở). Trên 72 câu đã chạy: chỉ luật 87.5%, Gemini 97.2%; LLM sửa được 7 câu (ngày giờ, ai đang ở nhà, dừng hẹn giờ), không làm hỏng câu nào; 12% lượt có gọi LLM, trung vị 6.8 giây mỗi lượt đó. Chạy tiếp: `--resume evals/results/20261108T130212Z_ha_vi_dev_llm`. Đây là số tạm, không dùng để báo cáo cho tới khi đủ 174 câu.
 
 ### Lỗi đã biết
-- “Giảm độ sáng đèn … 5%” thành đặt 5% thay vì giảm 5 (lỗi 19); câu không dấu “giam do sang … mot chut” bị hỏi lại (lỗi 20).
+- “Giảm độ sáng đèn … 5%” thành đặt 5% thay vì giảm 5, và “tăng đèn … thêm 20%” từ 50% thành đặt 20% (lỗi 19); câu không dấu “giam do sang … mot chut” bị hỏi lại (lỗi 20).
 - Chưa có bộ hẹn giờ thật: câu có thời gian chỉ được hỏi lại hoặc báo chưa hỗ trợ (lỗi 02 đợt 2). Chi tiết: [findings/02](findings/02-timed-commands.md).
 - Lệnh tới thiết bị không có trong nhà (van, quạt, cửa garage) bị hỏi lại phòng thay vì báo không có.
 - “Đặt độ sáng lên tối đa” thành bật đèn thay vì đặt 100%; không hiểu đổi màu và nhiệt độ màu đèn.
@@ -85,7 +104,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - “Nhiệt độ phòng khách bao nhiêu” trả nhiệt độ ngoài trời (lỗi 09).
 - Lệnh media và robot đã nêu thiết bị vẫn bị hỏi lại phòng: “tạm dừng TV phòng khách”, “robot hút bụi về đế sạc” (lỗi 10).
 - Khi tải điện cao, lệnh mới bị bỏ im lặng “chưa có hành động cụ thể nào” (lỗi 13).
-“Hạ điều hoà thêm 2 độ” không ra hành động (lỗi 15); câu hỏi “làm ngay không?” còn giữ từ thừa và vài cách nói đồng ý / quá khứ chưa nhận (lỗi 16).
+“Hạ điều hoà thêm 2 độ”, “tăng điều hoà phòng khách 2 độ” không ra hành động (lỗi 15); câu hỏi “làm ngay không?” còn giữ từ thừa và vài cách nói đồng ý / quá khứ chưa nhận (lỗi 16).
 - “Bật điều hoà” khi đã biết vị trí người nói vẫn hỏi lại phòng (lỗi 18).
 - Mã lỗi đầy đủ, mức và quyết định: [sổ lỗi](findings/README.md).
 - “Mình sắp đi ngủ rồi” hỏi lại “Phòng khách hay Phòng bếp” thay vì phòng ngủ (quan sát khi chạy Gemini, chưa điều tra).

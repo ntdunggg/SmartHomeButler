@@ -41,7 +41,8 @@ from src.iot.simulator import apply_command
 from src.services.audit import log_action, record_audit_envelope
 from src.services.context import build_snapshot
 
-ExecutionSource = Literal["chat", "approval", "suggestion"]
+# "schedule" = lệnh hẹn giờ tới hạn (ADR-0014): ghi nhật ký là việc của agent để tab thống kê tính.
+ExecutionSource = Literal["chat", "approval", "suggestion", "schedule"]
 ExecutionStatus = Literal["SUCCESS", "PARTIAL_SUCCESS", "FAILED", "NO_OP", "DENIED"]
 ActionResultStatus = Literal["SUCCESS", "FAILED", "NO_OP", "DENIED"]
 
@@ -787,7 +788,9 @@ class AgentExecutionService:
             "FAILED": ActionStatus.FAILED,
             "DENIED": ActionStatus.DENIED,
         }
-        action_log_source = {"chat": "agent", "approval": "user", "suggestion": "automation"}[context.source]
+        action_log_source = {"chat": "agent", "approval": "user", "suggestion": "automation", "schedule": "agent"}[
+            context.source
+        ]
         for action in result.actions:
             log_entries.append(
                 log_action(

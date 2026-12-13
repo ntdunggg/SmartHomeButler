@@ -31,6 +31,7 @@ from src.config import get_settings
 from src.core.permissions import can_approve, resolve_access
 from src.domain.enums import ActionStatus, Role
 from src.domain.models import ActionLog, Approval, Device, Habit, LearningDecision, User
+from src.iot import flow
 from src.nlu.model_client import build_nlu_model_client
 from src.nlu.normalizer import analyze, classify_reply
 from src.services.agent_execution import (
@@ -288,6 +289,21 @@ async def _run_command_serialized(
                     started=started,
                 )
 
+    # Agent hằng ngày (ADR-0014): "huỷ hẹn giờ", "thôi khỏi tắt đèn bếp nữa", "đang hẹn gì?".
+    from src.services import schedules
+
+    schedule_reply = schedules.handle_chat(session, user=user, message=message, now=datetime.now(UTC))
+    if schedule_reply is not None:
+        flow.record("agent_step", agent="hang_ngay", node="schedule_chat", summary=schedule_reply.reply_vi,
+                    latency_ms=0.0)
+        return {
+            "state": {"response_vi": schedule_reply.reply_vi, "intent": "schedule", "nlu_source": "rules",
+                      "scene_name_vi": "", "conflicts": [], "plan": [], "executed": [], "diagnostics": {}},
+            "conversation_id": conversation_id,
+            "latency_ms": int((time.perf_counter() - started) * 1000),
+            "approval": None,
+        }
+
     from src.iot.registry import ROOMS
     from src.services import context as context_service
     from src.services.location_resolver import build_signals, resolve_location
@@ -373,6 +389,13 @@ async def _run_command_serialized(
         "Đã lập xong kế hoạch, đang kiểm tra và áp dụng.",
         action_count=len(plan.actions) if plan is not None else 0,
     )
+
+    # --- Lệnh hẹn giờ (ADR-0014): chấm quyền ngay, lưu lịch, KHÔNG chạy ---
+    if outcome == "scheduled" and plan is not None and plan.actions:
+        return _schedule_plan(
+            session, user=user, message=message, conversation_id=conversation_id, outcome_obj=outcome_obj,
+            goal=goal, plan=plan, base_state=base_state, started=started,
+        )
 
     # --- Không có kế hoạch để chạy: clarification / cancel / hỏi đáp ---
     if outcome != "candidate_plan" or plan is None or not plan.actions:
@@ -1010,6 +1033,81 @@ async def resume_after_approval(
         "latency_ms": int((time.perf_counter() - started) * 1000),
         "execution_id": execution_id,
         "resolution_code": "executed",
+    }
+
+
+def _schedule_plan(
+    session: Session,
+    *,
+    user: User,
+    message: str,
+    conversation_id: str,
+    outcome_obj: Any,
+    goal: Any,
+    plan: Any,
+    base_state: dict,
+    started: float,
+) -> dict:
+    """Lúc hẹn: chấm quyền như lệnh thường rồi lưu lịch; bị từ chối hoặc cần duyệt thì không hẹn."""
+    from src.services import schedules
+
+    now = datetime.now(UTC)
+    schedule = dict(outcome_obj.schedule or {})
+    run_at = datetime.fromisoformat(str(schedule["run_at"]))
+    devices = _devices_by_slug(session, user.household_id)
+    steps = build_executable_steps(plan.actions, devices_by_slug=devices, session=session, user=user)
+    denied = [s for s in steps if not s["allowed"]]
+    conflicts: list[Conflict] = []
+    if steps and not denied:
+        snapshot = build_snapshot(session, household_id=user.household_id, actor_name=user.full_name)
+        conflict_plan: list[PlanStep] = [
+            {"device_slug": str(s["device_slug"]), "action": str(s["action"]), "params": dict(s["params"] or {})}
+            for s in steps
+        ]
+        conflicts = list(resolve_conflicts(conflict_plan, snapshot, actor_role=str(user.role)).conflicts)
+    row = None
+    if not steps:
+        reply = "Mình chưa tìm được thiết bị nào để hẹn giờ."
+    elif denied:
+        reasons = "; ".join(f"{s['device_name']} — {s['deny_reason_vi']}" for s in denied)
+        reply = f"Mình chưa hẹn giờ được: {reasons}"
+    elif any(s["requires_approval"] for s in steps) or has_blocking(conflicts):
+        reply = ("Việc này cần người có quyền duyệt nên mình chưa hẹn giờ được. "
+                 "Bạn nói lại không kèm thời gian để gửi yêu cầu duyệt nhé.")
+    else:
+        created = schedules.create(
+            session, user=user, conversation_id=conversation_id, command_text=str(schedule.get("command") or ""),
+            source_text=message, steps=steps, run_at=run_at, now=now,
+        )
+        row = created.row
+        if row is None:
+            reply = created.error_vi
+        else:
+            # Khoảng thời gian tính từ lúc người dùng nói, không phải lúc xử lý xong câu.
+            said_at = datetime.fromisoformat(str(schedule.get("said_at") or now.isoformat()))
+            reply = (f"Dạ, {schedules.when_vi(run_at, said_at)} mình sẽ {schedules.describe_steps(steps)}. "
+                     "Muốn bỏ thì nói \"huỷ hẹn giờ\" nhé.")
+            flow.record("agent_step", agent="hang_ngay", node="schedule_saved", latency_ms=0.0,
+                        summary=f"Lưu lịch #{row.id}, chạy lúc {schedules.local_hhmm(run_at)}")
+    record_audit_envelope(
+        session, household_id=user.household_id, user_id=user.id, conversation_id=conversation_id,
+        input_text=message,
+        envelope=_audit_envelope(
+            goal, "scheduled", steps, [],
+            {"decision": "SCHEDULED" if row is not None else "NOT_SCHEDULED",
+             "schedule_id": row.id if row is not None else None, "run_at": run_at.isoformat()},
+            evidence_trace=getattr(outcome_obj, "evidence_trace", []),
+        ),
+    )
+    session.commit()
+    base_state["response_vi"] = reply
+    base_state["intent"] = "schedule"
+    return {
+        "state": base_state,
+        "conversation_id": conversation_id,
+        "latency_ms": int((time.perf_counter() - started) * 1000),
+        "approval": None,
+        "schedule": schedules.to_dict(row) if row is not None else None,
     }
 
 

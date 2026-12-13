@@ -157,10 +157,15 @@ def _run_case_in_house(
             {"device_id": a.device_id, "action": a.action.value, "params": dict(a.params or {})}
             for a in (result.candidate_plan.actions if result.candidate_plan else [])
         ]
-        reasons = protocol.score_turn(turn.expect, result.outcome, actions) if turn.expect is not None else []
+        schedule = getattr(result, "schedule", None) or {}
+        delay_s = ((datetime.fromisoformat(schedule["run_at"]) - now).total_seconds()
+                   if schedule.get("run_at") else None)
+        reasons = (protocol.score_turn(turn.expect, result.outcome, actions, delay_s=delay_s)
+                   if turn.expect is not None else [])
         turns_out.append({
             "index": idx, "text": turn.text, "scored": turn.expect is not None, "outcome": result.outcome,
             "actions": actions, "reply": result.reply, "reasons": reasons, "latency_s": round(latency, 3),
+            "delay_s": delay_s,
             "llm_calls": len(calls), "tokens": sum(getattr(c, "total_tokens", 0) or 0 for c in calls),
         })
         if calls and min_interval > 0:

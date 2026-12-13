@@ -183,6 +183,7 @@ def _to_command_response(result: dict, flow_steps: list[dict] | None = None) -> 
         execution_id=result.get("execution_id"),
         diagnostics=state.get("diagnostics") or {},
         flow=flow_steps or [],
+        schedule=result.get("schedule"),
     )
 
 

@@ -66,6 +66,7 @@ def build_flow(
         "specialists_aggregate": "Đề xuất theo phòng", "energy_optimizer": "Giới hạn điện",
         "deterministic_validate": "Kiểm tra hợp lệ", "policy_gate": "Chính sách",
         "confirm": "Cần duyệt", "reject": "Từ chối",
+        "schedule": "Hẹn giờ", "schedule_saved": "Lưu lịch hẹn", "schedule_chat": "Lịch hẹn",
     }
     for event in agent_steps:
         if event.get("node") == "understand":

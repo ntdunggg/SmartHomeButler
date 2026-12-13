@@ -84,6 +84,12 @@ class Settings(BaseSettings):
     # IoT bus — mặc định in-process; bật MQTT để nối Mosquitto thật
     # Tab thống kê (ADR-0012): thao tác tay cùng thiết bị trong N phút sau lệnh agent = bị sửa.
     stats_correction_window_min: int = Field(default=5, ge=1, le=120)
+    # Lệnh hẹn giờ của agent hằng ngày (ADR-0014).
+    schedule_tick_seconds: float = Field(default=5.0, gt=0)
+    schedule_max_ahead_hours: int = Field(default=24, ge=1, le=168)
+    schedule_max_pending: int = Field(default=20, ge=1, le=500)
+    schedule_grace_minutes: int = Field(default=5, ge=0, le=120)
+    schedule_enabled: bool = True
     mqtt_enabled: bool = False
     mqtt_host: str = "localhost"
     mqtt_port: int = Field(default=1883, ge=1, le=65535)

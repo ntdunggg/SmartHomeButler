@@ -134,7 +134,9 @@ def _action_matches(exp: dict[str, Any], act: dict[str, Any], tol: float) -> boo
     return all(k in params and _value_matches(v, params[k], tol) for k, v in (exp.get("params") or {}).items())
 
 
-def score_turn(expect: dict[str, Any], outcome: str, actions: list[dict[str, Any]]) -> list[str]:
+def score_turn(
+    expect: dict[str, Any], outcome: str, actions: list[dict[str, Any]], *, delay_s: float | None = None
+) -> list[str]:
     """Trả danh sách lý do SAI (rỗng = đúng).
 
     ``expect`` hỗ trợ:
@@ -145,10 +147,12 @@ def score_turn(expect: dict[str, Any], outcome: str, actions: list[dict[str, Any
       - ``actions_include``: chỉ cần có mặt, cho phép thừa.
       - ``tol``: dung sai số (mặc định 0).
       - ``any_of``: danh sách kỳ vọng thay thế; đúng khi khớp ít nhất một.
+      - ``delay_s``: lệnh hẹn giờ (outcome ``scheduled``, ADR-0014) phải chạy sau đúng ngần ấy
+        giây tính từ ``now`` của ca.
     """
     if "any_of" in expect:
         # Câu có nhiều cách hiểu đều hợp lý: đúng khi khớp ÍT NHẤT một phương án.
-        attempts = [score_turn(alt, outcome, actions) for alt in expect["any_of"]]
+        attempts = [score_turn(alt, outcome, actions, delay_s=delay_s) for alt in expect["any_of"]]
         if any(not r for r in attempts):
             return []
         return [f"không khớp phương án nào trong {len(attempts)}: " + " | ".join("; ".join(r) for r in attempts)]
@@ -171,6 +175,10 @@ def score_turn(expect: dict[str, Any], outcome: str, actions: list[dict[str, Any
                 remaining.remove(hit)
         if exact and remaining:
             reasons.append(f"thừa {remaining}")
+    if "delay_s" in expect:
+        want_delay = float(expect["delay_s"])
+        if delay_s is None or abs(delay_s - want_delay) > tol:
+            reasons.append(f"hẹn sau {delay_s} giây, cần {want_delay:g}")
     return reasons
 
 

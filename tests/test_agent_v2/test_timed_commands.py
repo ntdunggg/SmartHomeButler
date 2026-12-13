@@ -1,13 +1,13 @@
-"""Finding 02, đợt 1: câu có yếu tố thời gian KHÔNG BAO GIỜ được thực thi ngay.
+"""Finding 02: câu có yếu tố thời gian KHÔNG BAO GIỜ được thực thi ngay.
 
-docs/findings/02-timed-commands.md §4.3 và §4.6. Chưa có bộ hẹn giờ thật (đợt 2), nên:
-A/B (độ trễ, khoảng thời gian) → hỏi “làm ngay không?”; C (mốc giờ) → báo chưa hẹn theo giờ;
-D (mốc mơ hồ) → hỏi “bao lâu nữa?”; E (câu trần “10 phút”) → báo chưa hẹn giờ.
+docs/findings/02-timed-commands.md §4.3. Đợt 2 (ADR-0014): A (độ trễ) và C (mốc giờ rõ) →
+kết quả ``scheduled`` kèm kế hoạch và giờ chạy; D (mơ hồ) → hỏi “bao lâu nữa?”; ngày không giờ
+→ hỏi “mấy giờ?”; B (khoảng thời gian) → vẫn hỏi “làm ngay không?”; E (câu trần) → chưa hẹn.
 Số đi kèm phút / tiếng / giây không được bị hiểu thành tham số thiết bị.
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -26,40 +26,53 @@ def _turn(deps: PipelineDeps, cid: str, message: str, live: dict | None = None):
     )
 
 
-def _actions(result) -> list[tuple[str, str, dict]]:
+def _plan(result) -> list[tuple[str, str, dict]]:
     plan = result.candidate_plan
     return [(a.device_id, a.action.value, dict(a.params or {})) for a in (plan.actions if plan else [])]
 
 
-@pytest.mark.parametrize("message", [
-    "Mười phút nữa tắt đèn trần phòng khách.",
-    "Tắt đèn trần phòng khách sau 10 phút.",
-    "Tắt đèn trần phòng khách 10 phút nữa.",
-    "30 giây nữa tắt đèn trần phòng khách.",
-    "10 phut nua tat den tran phong khach",
+def _actions(result) -> list[tuple[str, str, dict]]:
+    """Hành động sẽ chạy NGAY. Kế hoạch của lệnh hẹn giờ (``scheduled``) không chạy ngay."""
+    return [] if result.outcome == "scheduled" else _plan(result)
+
+
+def _run_at(result) -> datetime:
+    assert result.outcome == "scheduled", (result.outcome, result.reply)
+    return datetime.fromisoformat(result.schedule["run_at"])
+
+
+@pytest.mark.parametrize(("message", "seconds"), [
+    ("Mười phút nữa tắt đèn trần phòng khách.", 600),
+    ("Tắt đèn trần phòng khách sau 10 phút.", 600),
+    ("Tắt đèn trần phòng khách 10 phút nữa.", 600),
+    ("30 giây nữa tắt đèn trần phòng khách.", 30),
+    ("10 phut nua tat den tran phong khach", 600),
 ])
-def test_delay_is_never_executed_now_and_asks_to_do_it_now(message):
+def test_delay_is_scheduled_not_executed_now(message, seconds):
     result = _turn(PipelineDeps(), "t-a", message, LIGHT_ON)
     assert _actions(result) == []
-    assert result.outcome in {"clarification", "answer"}
-    assert "ngay" in result.reply.lower()
+    assert _plan(result) == [("den_chum_phong_khach", "turn_off", {})]
+    assert _run_at(result) == NOW + timedelta(seconds=seconds)
 
 
 def test_duration_number_is_not_a_brightness_value():
     result = _turn(PipelineDeps(), "t-num", "Tắt đèn trần phòng khách sau 10 phút.", LIGHT_ON)
-    assert ("den_chum_phong_khach", "set", {"percent": 10}) not in _actions(result)
+    assert ("den_chum_phong_khach", "set", {"percent": 10}) not in _plan(result)
 
 
-def test_clock_time_is_reported_unsupported_and_not_a_brightness_value():
+def test_clock_time_is_scheduled_at_the_next_occurrence():
+    # NOW = 21:00 giờ Việt Nam, nên 19:00 tối nay đã qua → 19:00 tối mai.
     result = _turn(PipelineDeps(), "t-c", "7 giờ tối tắt đèn trần phòng khách.", LIGHT_ON)
     assert _actions(result) == []
-    assert "giờ" in result.reply.lower()
+    assert _plan(result) == [("den_chum_phong_khach", "turn_off", {})]
+    assert _run_at(result) == datetime(2026, 8, 21, 12, 0, tzinfo=UTC)
 
 
-def test_hours_with_gio_is_not_executed_now():
-    # Quy ước 1 §4.2: "2 giờ nữa" (sau 2 tiếng) trùng chữ với "7 giờ tối"; dù hiểu theo cách nào cũng không chạy ngay.
+def test_hours_with_gio_and_nua_is_a_delay():
+    # Quy ước 1 §4.2: "2 giờ nữa" là sau 2 tiếng, khác "7 giờ tối".
     result = _turn(PipelineDeps(), "t-gio", "2 giờ nữa tắt đèn bếp.", KITCHEN_ON)
     assert _actions(result) == []
+    assert _run_at(result) == NOW + timedelta(hours=2)
 
 
 def test_reminder_with_delay_is_not_a_device_command():
@@ -122,26 +135,31 @@ def test_bare_duration_is_not_a_room_question(message):
     assert "phòng" not in result.reply.lower()
 
 
+PURIFIER_OFF = {"may_loc_phong_khach": {"power": "off"}}
+DURATION = "Bật máy lọc phòng khách 30 phút."
+
+
 def test_yes_after_the_question_does_it_now():
     deps = PipelineDeps()
-    _turn(deps, "t-yes", "Mười phút nữa tắt đèn trần phòng khách.", LIGHT_ON)
-    result = _turn(deps, "t-yes", "Ừ.", LIGHT_ON)
-    assert _actions(result) == [("den_chum_phong_khach", "turn_off", {})]
+    _turn(deps, "t-yes", DURATION, PURIFIER_OFF)
+    result = _turn(deps, "t-yes", "Ừ.", PURIFIER_OFF)
+    assert _actions(result) == [("may_loc_phong_khach", "turn_on", {})]
 
 
 def test_no_after_the_question_does_nothing():
     deps = PipelineDeps()
-    _turn(deps, "t-no", "Mười phút nữa tắt đèn trần phòng khách.", LIGHT_ON)
-    result = _turn(deps, "t-no", "Không.", LIGHT_ON)
-    assert _actions(result) == []
+    _turn(deps, "t-no", DURATION, PURIFIER_OFF)
+    result = _turn(deps, "t-no", "Không.", PURIFIER_OFF)
+    assert _plan(result) == []
 
 
-def test_answering_how_long_still_does_not_execute():
+def test_answering_how_long_schedules_the_command():
     deps = PipelineDeps()
     _turn(deps, "t-dur", "Lát nữa tắt đèn trần phòng khách.", LIGHT_ON)
     result = _turn(deps, "t-dur", "10 phút.", LIGHT_ON)
     assert _actions(result) == []
-    assert "ngay" in result.reply.lower()
+    assert _plan(result) == [("den_chum_phong_khach", "turn_off", {})]
+    assert _run_at(result) == NOW + timedelta(minutes=10)
 
 
 def test_past_duration_does_not_become_a_parameter():
@@ -183,7 +201,7 @@ def test_detector_does_not_fire_on_non_temporal_phrases(message):
 
 def test_other_sentence_after_the_question_drops_it():
     deps = PipelineDeps()
-    _turn(deps, "t-other", "Mười phút nữa tắt đèn trần phòng khách.", LIGHT_ON)
+    _turn(deps, "t-other", DURATION, PURIFIER_OFF)
     _turn(deps, "t-other", "Bật đèn bếp.", {"den_bep": {"power": "off"}})
-    result = _turn(deps, "t-other", "Ừ.", LIGHT_ON)
-    assert ("den_chum_phong_khach", "turn_off", {}) not in _actions(result)
+    result = _turn(deps, "t-other", "Ừ.", PURIFIER_OFF)
+    assert ("may_loc_phong_khach", "turn_on", {}) not in _plan(result)

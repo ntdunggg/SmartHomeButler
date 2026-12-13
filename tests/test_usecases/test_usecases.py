@@ -274,3 +274,21 @@ async def test_tc16_lenh_di_qua_nhieu_agent(client, login):
     proposal = next(s for s in body["flow"] if s.get("node") == "room")
     assert proposal["agent"] == "phong" and "Phòng ngủ bố mẹ" in proposal["title_vi"]
     assert "dieu_hoa_phong_bo_me" in proposal["detail_vi"]
+
+
+# --- TC-17 ------------------------------------------------------------------------
+async def test_tc17_agent_hang_ngay_hen_gio(client, login):
+    """Yêu cầu 4, trục hằng ngày (ADR-0014): hẹn giờ bằng lời, tới giờ agent tự chạy qua đường an toàn."""
+    from datetime import datetime, timedelta
+
+    from src.services import schedules
+
+    bo = await login("bo")
+    await _send(client, bo, "Bật đèn phòng khách.")
+    body = await _send(client, bo, "Mười phút nữa tắt đèn phòng khách.")
+    assert body["schedule"] is not None and "10 phút nữa" in body["response_vi"]
+    assert any(s.get("agent") == "hang_ngay" for s in body["flow"])
+    assert (await _state(client, bo, "den_chum_phong_khach"))["power"] == "on"
+    run_at = datetime.fromisoformat(body["schedule"]["run_at"])
+    assert await schedules.run_due(now=run_at + timedelta(seconds=1)) == 1
+    assert (await _state(client, bo, "den_chum_phong_khach"))["power"] == "off"

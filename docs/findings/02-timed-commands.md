@@ -3,7 +3,7 @@
 - **Ngày ghi nhận:** 2026-10-29
 - **Commit kiểm tra:** `77dd9ef` (main)
 - **Mức:** Cao
-- **Trạng thái:** ĐÃ SỬA ĐỢT 1 (2026-11-23, nhánh `fix/02-timed-commands`): `src/nlu/temporal.py` + cổng thời gian ở node understand + trường `pending_timed` ([ADR-0009](../decisions/0009-truong-pending-timed.md)). `timed` dev 19.0% → 100%, `ha_vi` dev 67.6% → 70.5%, TC-12 đạt. Đợt 2 (bộ hẹn giờ thật, §4.4) chưa làm.
+- **Trạng thái:** ĐÃ SỬA ĐỢT 1 (2026-11-23, nhánh `fix/02-timed-commands`): `src/nlu/temporal.py` + cổng thời gian ở node understand + trường `pending_timed` ([ADR-0009](../decisions/0009-truong-pending-timed.md)). `timed` dev 19.0% → 100%, `ha_vi` dev 67.6% → 70.5%, TC-12 đạt. **ĐÃ LÀM ĐỢT 2** (2026-12-12, nhánh `feature/agent-hang-ngay`, [ADR-0014](../decisions/0014-lenh-hen-gio.md)): agent hằng ngày hẹn giờ thật cho loại A, C và câu trả lời của D; bảng `scheduled_commands`; vòng nền 5 giây chạy qua `agent_execution`; xem / huỷ bằng lời và giao diện. `timed` dev 100% theo đặc tả mới, TC-17 đạt. Loại B và E giữ như đợt 1.
 - **Script tái hiện:** [`probe_timed_commands.py`](probe_timed_commands.py) (hành vi SmartHomeButler), [`hassil_vi_timer.py`](hassil_vi_timer.py) (nguyên mẫu mẫu câu tiếng Việt trên hassil)
 - **Liên quan:** [Finding 01](01-relative-magnitude.md) §5 đã ghi nhận lỗi này ở dạng một dòng.
 
@@ -201,8 +201,8 @@ Cần thêm:
   | E | "Mình chưa hẹn giờ được." (trừ khi đang có câu hỏi chờ, quy ước 5 §4.2) | Không |
 - [x] **Loại B không làm trong đợt 1** (chốt 2026-11-08), xử lý như A. Danh sách cặp hành động nghịch đảo chốt ở đợt 2.
 - [x] **Nơi giữ lệnh chờ "làm ngay không?": trường mới `pending_timed`** (chốt 2026-11-23, [ADR-0009](../decisions/0009-truong-pending-timed.md)). Dòng A ở bảng trên ghi `pending_clarification` là bản cũ, nay thay bằng `pending_timed`. Lý do: `pending_clarification` đang phục vụ câu hỏi chọn phòng; dùng chung thì "10 phút" có thể bị hiểu thành câu trả lời cho câu hỏi phòng, còn "Ừ" có thể bị hiểu nhầm cho câu hỏi khác. Lượt sau: "Ừ" → chạy lệnh đã bỏ phần thời gian; "Không" → huỷ; câu khác → bỏ câu hỏi chờ, xử lý như lệnh mới. Nếu chốt: sửa dòng A ở bảng trên và cân nhắc ADR vì đổi cấu trúc trạng thái hội thoại.
-- [ ] Giới hạn thời lượng tối đa và số lệnh hẹn mỗi nhà.
-- [ ] Quy tắc chạy bù khi khởi động lại.
+- [x] Giới hạn thời lượng tối đa và số lệnh hẹn mỗi nhà (chốt 2026-12-12, ADR-0014): 24 giờ, 20 lịch đang chờ mỗi nhà, đặt trong `config`.
+- [x] Quy tắc chạy bù khi khởi động lại (chốt 2026-12-12, ADR-0014): lịch trễ quá 5 phút thành `expired`, không chạy bù, báo cho người hẹn.
 - [ ] Có gửi PR mẫu câu tiếng Việt cho `OHF-Voice/intents` không (kèm file test theo `tests/vi/`).
 
 ---
@@ -212,3 +212,12 @@ Cần thêm:
 - Bộ mẫu tiếng Việt của Home Assistant (`sentences/vi/`, 26 intent) và `tests/vi/` có thể dùng làm **bộ đánh giá** cho parser lệnh tường minh — mỗi file test đã có nhà mẫu, câu nói và slot mong đợi.
 - Key OpenAI trong `.env` vẫn bị từ chối (401) khi chạy probe; kết quả trên là đường tất định.
 - 2026-11-23: thử 30 câu mới ngoài bộ đo, thấy câu mơ hồ / theo ngày vẫn chạy ngay (lỗi 14, mức Cao) và đã sửa cùng nhánh. Bộ ca đo `timed.jsonl` do nhóm tự viết theo phân loại §1, chưa lấy từ ngữ liệu bên ngoài.
+
+## 6. Đợt 2 (2026-12-12, ADR-0014)
+
+Đã làm theo §4.3 và §4.4, quyết định chi tiết trong [ADR-0014](../decisions/0014-lenh-hen-gio.md):
+
+- `src/nlu/temporal.py`: `duration_seconds` (số bằng chữ, "rưỡi", "nửa tiếng"), `resolve` (giờ chạy cho độ trễ / mốc giờ; câu không nói buổi thì lấy mốc gần nhất trong tương lai), `resolve_answer` (câu trả lời cho "bao lâu nữa?" và "mấy giờ?").
+- Cổng thời gian ở node understand: lập kế hoạch cho phần lệnh như lệnh thường, kết quả là `scheduled` (không phải `candidate_plan`). Lệnh cần hỏi lại phòng thì nhờ nói lại đủ câu và xoá mốc ngữ cảnh trong Ledger, để "phòng khách" ở lượt sau không chạy ngay lệnh đã mất phần thời gian.
+- `agent_runner`: chấm quyền lúc hẹn; bị từ chối, cần duyệt, hoặc xung đột phải duyệt thì không hẹn. `src/services/schedules.py`: lưu, xem, huỷ (bằng lời và API `/schedules`), chạy lịch tới hạn qua `agent_execution` (kiểm tra lại quyền, khoá trẻ em, trạng thái).
+- Thấy thêm khi làm (ghi sổ, để sau): lỗi 15 và 19 có thêm biến thể "tăng điều hoà … 2 độ", "tăng đèn … thêm 20%".

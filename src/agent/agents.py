@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from src.iot import flow
 
@@ -27,7 +29,7 @@ AGENTS: dict[str, AgentInfo] = {
     for a in (
         AgentInfo("dieu_phoi", "Điều phối", "", "Hiểu câu, chia việc cho các agent, trả lời"),
         AgentInfo("ca_nhan", "Agent cá nhân", "Theo cá nhân", "Sở thích, bộ nhớ của từng người; hoà giải khi nhiều người muốn khác nhau"),
-        AgentInfo("hang_ngay", "Agent hằng ngày", "Hằng ngày", "Thói quen theo giờ, tự động hoá, lệnh hẹn giờ"),
+        AgentInfo("hang_ngay", "Agent hằng ngày", "Hằng ngày", "Thói quen theo giờ, tự động hoá; lên lịch và chạy lệnh hẹn giờ"),
         AgentInfo("phong", "Agent phòng", "Theo phòng", "Chọn thiết bị trong phòng và đề xuất cách làm, tôn trọng giới hạn điện"),
         AgentInfo("cap_bac", "Agent cấp bậc", "Theo cấp bậc", "Quyền theo vai trò, duyệt, khoá trẻ em; phủ quyết đề xuất"),
     )
@@ -136,6 +138,14 @@ _SUMMARIES: dict[str, Callable[[dict[str, Any]], str]] = {
 }
 
 
+def _local_hhmm(run_at: Any, timezone: Any) -> str:
+    try:
+        tz = ZoneInfo(str(timezone or "Asia/Ho_Chi_Minh"))
+        return datetime.fromisoformat(str(run_at)).astimezone(tz).strftime("%H:%M")
+    except (KeyError, ValueError):
+        return str(run_at or "")
+
+
 def record_node(node: str, state: dict[str, Any], result: dict[str, Any], latency_ms: float) -> None:
     """Ghi bước của agent sở hữu ``node`` vào luồng thực thi. Không bao giờ làm hỏng pipeline."""
     agent = NODE_AGENT.get(node)
@@ -148,6 +158,11 @@ def record_node(node: str, state: dict[str, Any], result: dict[str, Any], latenc
     except Exception:  # noqa: BLE001 - truy vết không được làm hỏng lượt xử lý
         summary = ""
     flow.record("agent_step", agent=agent, node=node, summary=summary, latency_ms=round(latency_ms, 1))
+    # Lệnh hẹn giờ (ADR-0014): agent hằng ngày nhận việc, ghi giờ chạy theo giờ của nhà.
+    schedule = view.get("schedule") if node == "understand" else None
+    if schedule:
+        flow.record("agent_step", agent="hang_ngay", node="schedule", latency_ms=0.0,
+                    summary=f"Hẹn {_local_hhmm(schedule.get('run_at'), view.get('timezone'))}: {schedule.get('command', '')}")
     # Câu nói về thói quen / lịch: agent hằng ngày nhận việc (trục "hằng ngày").
     if node == "understand":
         goal = view.get("semantic_goal")

@@ -20,7 +20,7 @@ Trạng thái: ✅ xong · 🔄 đang làm · ⏳ chưa bắt đầu.
 | ② | Sửa lỗi an toàn (02, 05, 11) và lỗi chặn use case (01) | 1 | ✅ Xong 2026-11-30: lỗi 02/14, 11, 17, 01, 05; kịch bản 7/13 → 10/13 | [sổ lỗi](findings/README.md), [0007](decisions/0007-buoc-nhay-tuong-doi.md) |
 | ③ | Kho thiết bị đọc từ DB (lỗi 03); giả lập qua MQTT; màn hình luồng | 2 | ✅ Xong 2026-12-10: lỗi 03, giả lập MQTT, màn hình luồng (12/14); `ha_vi` không ánh xạ ngang bản ánh xạ | [0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md) |
 | ④ | Tab thống kê độ chính xác (offline + online) | 3 | 🔄 Tab xong 2026-12-10 (TC-15 đạt, 13/15; [ADR-0012](decisions/0012-chi-so-thong-ke.md)); còn lượt Gemini của `ha_vi` | [0003](decisions/0003-giao-thuc-danh-gia.md) |
-| ⑤ | Multi-agent theo 4 trục (cá nhân, hằng ngày, phòng, cấp bậc), agent hoà giải | 4 | 🔄 Đã chốt cách chia 2026-12-11; khung agent, truy vết (TC-16), agent phòng, hoà giải (TC-07; 12/12 xung đột kiểu MAP) xong 2026-12-11; 15/16 | [0013](decisions/0013-multi-agent-theo-4-truc.md), [0006](decisions/0006-hoa-giai-xung-dot.md) |
+| ⑤ | Multi-agent theo 4 trục (cá nhân, hằng ngày, phòng, cấp bậc), agent hoà giải | 4 | ✅ Xong 2026-12-12: khung agent, truy vết (TC-16), agent phòng, hoà giải (TC-07; 12/12 xung đột kiểu MAP) 2026-12-11; agent hằng ngày hẹn giờ (TC-17) 2026-12-12; 16/17; chờ thầy góp ý | [0013](decisions/0013-multi-agent-theo-4-truc.md), [0006](decisions/0006-hoa-giai-xung-dot.md), [0014](decisions/0014-lenh-hen-gio.md) |
 
 ## Lịch dự kiến
 

@@ -7,13 +7,14 @@ Authorization, HITL, live-state guardrail và execution vẫn do ``agent_runner`
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
 from src.agent.cognitive.ledger import LedgerStore
 from src.agent.cognitive.ledger_updater import explain_constraint
-from src.agent.pipeline import PipelineDeps, run_planning
+from src.agent.pipeline import TIMED_RESTATE, PipelineDeps, run_planning
 from src.agent.schemas import CandidateEnergyPlan, ProposalAction, SemanticGoal, SufficiencyDecision
 from src.agent.state import AgentState
 from src.domain.enums import ActionType, Capability
@@ -88,7 +89,7 @@ class _Clarification:
 class ReasoningResult:
     semantic_goal: SemanticGoal | None
     candidate_plan: CandidatePlan | None
-    outcome: str  # candidate_plan | clarification | cancelled | answer | no_action
+    outcome: str  # candidate_plan | scheduled | clarification | cancelled | answer | no_action
     reply: str = ""
     clarification: _Clarification | None = None
     rl_state: Any = None
@@ -100,7 +101,12 @@ class ReasoningResult:
     rejected_assumptions: list[str] = field(default_factory=list)
     evidence_trace: list[dict[str, Any]] = field(default_factory=list)
     memory_written: dict[str, Any] = field(default_factory=dict)
+    # Lệnh hẹn giờ (ADR-0014): {run_at (ISO UTC), command, phrase}. Chỉ có khi outcome = scheduled.
+    schedule: dict[str, Any] | None = None
 
+
+# Lệnh hẹn giờ của lượt vừa lập kế hoạch (ADR-0014); `reason()` đặt lại mỗi lượt.
+_LAST_SCHEDULE: ContextVar[dict[str, Any] | None] = ContextVar("last_schedule", default=None)
 
 # Stores partitioned by household_id để đảm bảo tenant boundary và sống qua nhiều lượt.
 _HOUSEHOLD_DEPS: dict[int, PipelineDeps] = {}
@@ -297,6 +303,7 @@ def _reason_impl(
         "live_sensors": live_sensors,
     }
     out = run_planning(state, deps)
+    _LAST_SCHEDULE.set(dict(out.get("schedule") or {}) or None)
     memory_written = dict(out.get("memory_written") or {})
 
     goal: SemanticGoal | None = out.get("semantic_goal")
@@ -509,6 +516,33 @@ def _reason_impl(
     )
 
 
+def _apply_schedule(result: ReasoningResult, deps: PipelineDeps, conversation_id: str) -> None:
+    """Lệnh hẹn giờ (ADR-0014): kế hoạch thành ``scheduled`` — KHÔNG phải ``candidate_plan``, nên
+    nơi nào chỉ biết chạy ``candidate_plan`` cũng không chạy nhầm ngay.
+
+    Lệnh hẹn giờ cần hỏi lại phòng/thiết bị thì không treo câu hỏi phòng: câu trả lời "phòng
+    khách" ở lượt sau sẽ ghép vào lệnh đã mất phần thời gian và chạy ngay (lỗi mức Cao).
+    """
+    schedule = _LAST_SCHEDULE.get()
+    if not schedule:
+        return
+    if result.outcome == "candidate_plan" and result.candidate_plan is not None and result.candidate_plan.actions:
+        result.outcome = "scheduled"
+        result.schedule = dict(schedule)
+    elif result.outcome == "clarification":
+        result.reply = TIMED_RESTATE
+        result.clarification = _Clarification(TIMED_RESTATE)
+    # Lệnh đã bỏ phần thời gian không được làm mốc cho lượt sau: "phòng khách" / "à phòng ngủ"
+    # sẽ chạy lại nó NGAY như lệnh thường.
+    ledger = deps.ledger_store.load(conversation_id)
+    if ledger.pending_clarification or ledger.current_goal or ledger.desired_outcomes:
+        ledger = ledger.model_copy(deep=True)
+        ledger.pending_clarification = {}
+        ledger.current_goal = {}
+        ledger.desired_outcomes = []
+        deps.ledger_store.save(ledger)
+
+
 def reason(**kwargs: Any) -> ReasoningResult:
     """Public wrapper that always carries local pipeline telemetry to the API."""
     # Bind ở ĐÂY (không chỉ trong `_reason_impl`) để wrapper và impl dùng CHUNG một
@@ -522,7 +556,9 @@ def reason(**kwargs: Any) -> ReasoningResult:
     kwargs["deps"] = deps
     conversation_id = kwargs.get("conversation_id") or ""
     previous_ledger_turn = deps.ledger_store.load(conversation_id).last_updated_turn
+    _LAST_SCHEDULE.set(None)
     result = _reason_impl(**kwargs)
+    _apply_schedule(result, deps, conversation_id)
     ledger = deps.ledger_store.load(conversation_id)
     result.explicit_constraints = list(ledger.constraints)
     result.rejected_assumptions = list(ledger.rejected_assumptions)

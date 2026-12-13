@@ -9,7 +9,7 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 
 ## Tổng quan
 
-**Hiện tại: 15/16 kịch bản đạt** (16 test, vì TC-01 có 2 test; cập nhật 2026-12-11 sau khi sửa lỗi 12). Kịch bản còn hỏng: TC-09 (lỗi 13, mức Trung bình).
+**Hiện tại: 16/17 kịch bản đạt** (17 test, vì TC-01 có 2 test; cập nhật 2026-12-12 sau khi thêm TC-17). Kịch bản còn hỏng: TC-09 (lỗi 13, mức Trung bình).
 
 | TC | Kịch bản | Use case | Yêu cầu của thầy | Thể hiện | Trạng thái | Lỗi chặn | Sửa ở bước |
 |---|---|---|---|---|---|---|---|
@@ -29,6 +29,7 @@ Kịch bản đang hỏng được đánh dấu `xfail(strict=True)` kèm mã l�
 | 14 | Thiết bị giả lập tự khai báo qua MQTT → xuất hiện trên giao diện → điều khiển được bằng lời; xem luồng thực thi của lệnh | UC-17, UC-18 | 2 | Giả lập qua MQTT, màn hình luồng | ✅ Đạt | — | — |
 | 15 | Xem tab thống kê: độ chính xác theo bộ đo và theo mong muốn người dùng (phản hồi, chỉnh tay) | UC-19 | 3 | Tab thống kê | ✅ Đạt | — | — |
 | 16 | Một lệnh đi qua nhiều agent theo 4 trục (điều phối → cá nhân → phòng → cấp bậc), màn hình luồng hiển thị agent nào làm gì | UC-18 | 4 | Multi-agent, truy vết | ✅ Đạt | — | — |
+| 17 | “Mười phút nữa tắt đèn phòng khách” → agent hằng ngày hẹn giờ → tới giờ tự tắt; xem và huỷ được | UC-02 | 4 (hằng ngày) | Agent hằng ngày, lệnh hẹn giờ | ✅ Đạt | — | — |
 
 
 ## Chi tiết
@@ -57,7 +58,7 @@ Mỗi kịch bản: người nói, trạng thái ban đầu, các lượt, kết
 
 **TC-11 · Thiết bị không có.** Bố nói “Bật quạt trần.” Đúng: không làm gì, báo nhà không có quạt.
 
-**TC-12 · Câu có thời gian.** Đèn phòng khách đang bật. Bố nói “Mười phút nữa tắt đèn phòng khách.” Đúng: đèn vẫn bật, agent hỏi “làm ngay không?” (đợt 1 của [finding 02](findings/02-timed-commands.md)). Đạt từ khi sửa lỗi 02 đợt 1 (trước đó: tắt ngay).
+**TC-12 · Câu có thời gian.** Đèn phòng khách đang bật. Bố nói “Mười phút nữa tắt đèn phòng khách.” Đúng: đèn vẫn bật ngay lúc nói. Đợt 1 của [finding 02](findings/02-timed-commands.md) hỏi “làm ngay không?”; từ đợt 2 (2026-12-12) agent hẹn giờ, xem TC-17. Đạt từ khi sửa lỗi 02 đợt 1 (trước đó: tắt ngay).
 
 **TC-13 · Thiết bị mới.** Bố thêm “Đèn cầu thang” ở phòng khách qua giao diện, rồi nói “Bật đèn cầu thang.” Đúng: đèn cầu thang bật. Đạt từ 2026-11-30 (lỗi 03 đã sửa).
 
@@ -65,10 +66,12 @@ Mỗi kịch bản: người nói, trạng thái ban đầu, các lượt, kết
 
 **TC-15 · Tab thống kê.** Bố nói “Bật đèn chùm phòng khách.” rồi bấm 👍. Đúng: tab Thống kê cho “đúng ý người dùng” 100% và 1 phản hồi đồng ý; phần bộ đo liệt kê các lần đo. Đạt từ 2026-12-10 ([ADR-0012](decisions/0012-chi-so-thong-ke.md)).
 
+**TC-17 · Agent hằng ngày hẹn giờ.** Đèn phòng khách đang bật. Bố nói “Mười phút nữa tắt đèn phòng khách.” Đúng: đèn vẫn bật; agent trả lời “10 phút nữa (lúc HH:MM) mình sẽ tắt…”; luồng có bước của Agent hằng ngày; lịch hiện trong khung “Lịch hẹn đang chờ”. Tới giờ: đèn tắt, agent báo kết quả. Nói “Huỷ hẹn giờ” trước giờ thì không tắt. Đạt từ 2026-12-12 ([ADR-0014](decisions/0014-lenh-hen-gio.md)).
+
 **TC-16 · Lệnh đi qua nhiều agent.** Bố ở phòng ngủ bố mẹ nói “Nóng quá.” Đúng: luồng ghi lần lượt Điều phối (hiểu câu, chia việc), Agent cá nhân (sở thích đã học), Agent phòng (đề xuất cho Phòng ngủ bố mẹ), Agent cấp bậc (kiểm tra, quyền). Đạt từ 2026-12-11 ([ADR-0013](decisions/0013-multi-agent-theo-4-truc.md)).
 
 ## Cần thầy góp ý
 
 1. Danh sách 13 kịch bản đã đủ cho phần demo chưa, cần thêm hoặc bỏ cái nào?
 2. TC-09 (tải điện) có giữ không? Nếu giữ, lỗi 13 thành *Chặn* và sửa ở bước ②.
-3. TC-14 đến 16 (bước ③–⑤) có đúng ý thầy về “luồng thiết bị giả lập” và “multi-agent” không?
+3. TC-14 đến 17 (bước ③–⑤) có đúng ý thầy về “luồng thiết bị giả lập” và “multi-agent” không?

@@ -1153,6 +1153,15 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   40% { transform: scale(1); opacity: 1; }
 }
 .chat-input-row { display: flex; gap: 8px; margin-top: 12px; }
+/* Lịch hẹn giờ của agent hằng ngày (ADR-0014) */
+.sched-box { margin-top: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.04); font-size: 12px; }
+.sched-box[hidden] { display: none; }
+.sched-title { color: var(--text-dim); font-size: 11px; letter-spacing: .04em; margin-bottom: 4px; }
+.sched-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.sched-time { font-weight: 600; color: var(--accent); min-width: 42px; }
+.sched-what { flex: 1; min-width: 0; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sched-cancel { border: 1px solid var(--glass-border); border-radius: 8px; background: transparent; color: var(--text-dim); cursor: pointer; font-size: 11px; padding: 2px 8px; }
+.sched-cancel:hover { color: var(--red); border-color: var(--red); }
 .chat-input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.055); color: var(--text); outline: none; font-family: 'Outfit', sans-serif; font-size: 13px; }
 .chat-input::placeholder { color: var(--text-dim); }
 .chat-send { width: 38px; height: 38px; border: 1px solid var(--glass-border); border-radius: 12px; background: rgba(79,126,255,0.18); color: var(--text); cursor: pointer; font-family: 'Outfit', sans-serif; font-size: 17px; transition: all .2s; }
@@ -3492,6 +3501,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
             </div>
           </div>
         </div>
+        <div class="sched-box" id="agentSchedules" hidden></div>
         <div class="chat-input-row">
           <input class="chat-input" id="agentInput" type="text" placeholder="Nhập câu hỏi cho agent">
           <button class="chat-send" type="button" title="Gửi" onclick="window._sendAgentMessage()">›</button>
@@ -7686,6 +7696,7 @@ window._sendAgentMessage = async () => {
     rememberFlow(text, res);
     document.getElementById(thinkingId)?.remove();
     agentConversationId = res.conversation_id || agentConversationId;
+    if (res.schedule || res.intent === 'schedule') refreshSchedules();
 
     const richHtml = buildAgentRichHTML(res);
     body.insertAdjacentHTML('beforeend', `
@@ -7732,6 +7743,46 @@ window._sendAgentMessage = async () => {
   }
   body.scrollTop = body.scrollHeight;
 };
+
+// ── Lịch hẹn giờ của agent hằng ngày (ADR-0014) ─────────────
+async function refreshSchedules() {
+  const box = document.getElementById('agentSchedules');
+  if (!box) return;
+  let rows = [];
+  try { rows = await API.schedules(); } catch { rows = []; }
+  if (!rows.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = `<div class="sched-title">⏰ LỊCH HẸN ĐANG CHỜ</div>` + rows.map(r => `
+    <div class="sched-row">
+      <span class="sched-time">${escapeHtml(r.run_at_local)}</span>
+      <span class="sched-what" title="${escapeHtml(r.source_text || '')}">${escapeHtml(r.summary_vi || r.command_text)}</span>
+      <button class="sched-cancel" type="button" onclick="window._cancelSchedule(${Number(r.id)})">Huỷ</button>
+    </div>`).join('');
+}
+
+window._cancelSchedule = async (id) => {
+  try {
+    await API.cancelSchedule(id);
+    showToast('🗑️ Đã huỷ lịch hẹn');
+  } catch (e) {
+    showToast('⚠️ ' + (e.message || 'Không huỷ được lịch hẹn'));
+  }
+  refreshSchedules();
+};
+
+API.onWS('schedule_result', async (msg) => {
+  showToast('⏰ ' + (msg.message_vi || 'Lịch hẹn đã chạy'));
+  const body = document.getElementById('agentChatBody');
+  if (body) {
+    body.insertAdjacentHTML('beforeend', `
+      <div class="home-msg agent">
+        <div class="msg-avatar">⏰</div>
+        <div class="msg-bubble"><div class="msg-text">${escapeHtml(msg.message_vi || '')}</div></div>
+      </div>`);
+    body.scrollTop = body.scrollHeight;
+  }
+  refreshSchedules();
+});
 
 document.getElementById('agentInput')?.addEventListener('keydown', (event) => {
   if (event.key === 'Enter') window._sendAgentMessage();
@@ -8399,6 +8450,7 @@ async function loadDashboard() {
     applyMockRoleNav();
     await loadDashboard();
     NotifCenter.init();
+    refreshSchedules();
   } catch {
     window.location.replace('/login.html');
   }

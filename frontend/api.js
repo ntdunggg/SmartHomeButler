@@ -118,6 +118,8 @@ const API = (() => {
     agentCommand:    (message, conversationId)  => request('POST', '/agent/command', { message, conversation_id: conversationId || '' }),
     agentFeedback:   (executionId, outcome)     => request('POST', '/agent/feedback', { execution_id: executionId, outcome },
                                                        { 'Idempotency-Key': 'fb-' + executionId }),
+    schedules:       ()                         => request('GET', '/schedules'),
+    cancelSchedule:  (id)                       => request('DELETE', '/schedules/' + id),
     statsOffline:    ()                         => request('GET', '/stats/offline'),
     statsOnline:     (days)                     => request('GET', '/stats/online?days=' + (days || 7)),
     historySummary:  ()                         => request('GET', '/history/summary'),

@@ -20,6 +20,7 @@ from src.db.session import session_scope
 from src.iot.factory import get_bus
 from src.services.agent_runner import close_agent
 from src.services.automation import engine, registry
+from src.services.schedules import runner as schedule_runner
 
 settings = get_settings()
 logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -57,9 +58,12 @@ async def lifespan(app: FastAPI):
     engine.subscribe(ws.on_suggestion)
     engine.subscribe_sensors(ws.on_sensor_state)
     await engine.start()
+    # Agent hằng ngày: chạy lệnh hẹn giờ tới hạn (ADR-0014).
+    await schedule_runner.start()
 
     yield
 
+    await schedule_runner.stop()
     await engine.stop()
     await bus.stop()
     await close_agent()

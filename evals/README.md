@@ -53,10 +53,11 @@ Hội thoại nhiều lượt dùng `"turns": [{"text": ...}, {"text": ..., "exp
 Trường tuỳ chọn: `state` (trạng thái thiết bị ban đầu), `role` (mặc định `owner`), `now` (ISO 8601), `split`, `house` (nhà riêng của ca: `{"rooms": [...], "devices": [{slug, name, room, device_type}]}`; bộ đo đặt nó làm danh mục thiết bị khi chạy ca, xem ADR-0011).
 
 `expect` hỗ trợ:
-- `outcome`: một giá trị hoặc danh sách giá trị chấp nhận được (`candidate_plan`, `clarification`, `cancelled`, `answer`, `no_action`).
+- `outcome`: một giá trị hoặc danh sách giá trị chấp nhận được (`candidate_plan`, `scheduled`, `clarification`, `cancelled`, `answer`, `no_action`). `scheduled` = lệnh hẹn giờ ([ADR-0014](../docs/decisions/0014-lenh-hen-gio.md)): `actions` là kế hoạch sẽ chạy khi tới giờ, không chạy ngay.
 - `actions`: danh sách **chính xác** `{device_id, action?, params?}`, không thừa không thiếu; `params` so khớp tập con; bỏ `action` thì chỉ kiểm tra đúng thiết bị.
 - `actions_include`: chỉ cần có mặt, cho phép thừa.
 - `tol`: dung sai cho tham số số (mặc định 0).
+- `delay_s`: với `scheduled`, lệnh phải chạy sau đúng ngần ấy giây tính từ `now` của ca (dung sai theo `tol`).
 - `any_of`: danh sách kỳ vọng thay thế, đúng khi khớp ít nhất một. Chỉ dùng cho câu thật sự có nhiều cách hiểu hợp lý, và ghi lý do trong dataset.
 
 `datasets/smoke.jsonl` chỉ để kiểm tra khung đo, không phải benchmark.

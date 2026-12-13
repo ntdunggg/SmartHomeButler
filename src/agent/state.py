@@ -71,6 +71,9 @@ class AgentState(TypedDict, total=False):
     clarification_question: str | None
     clarification_reason: str | None
     requires_clarification: bool
+    # Lệnh hẹn giờ (ADR-0014): {run_at (ISO UTC), command, phrase}. Có trường này thì kế hoạch
+    # của lượt KHÔNG được chạy ngay; bridge trả kết quả ``scheduled``.
+    schedule: dict[str, Any]
     # Vai trò lượt (§5): new_goal | continuation | clarification_answer | cancellation | topic_switch.
     turn_intent: str
     # Dấu vết kế thừa grounding khi CONTINUATION (§4 preserve evidence).

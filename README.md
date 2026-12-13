@@ -13,6 +13,7 @@ Agent hiểu lệnh tiếng Việt, điều khiển thiết bị trong nhà, h�
 | Lệnh tiếng Việt có dấu hoặc không dấu | Lệnh một thiết bị chạy được cả khi offline |
 | Hỏi lại khi thiếu thông tin | `tắt đèn` → hỏi phòng → trả lời `phòng khách` để tiếp tục |
 | Duyệt lệnh (human-in-the-loop) | Lệnh của thành viên có quyền `request` nằm chờ chủ hộ duyệt |
+| Hẹn giờ bằng lời (agent hằng ngày) | `mười phút nữa tắt đèn phòng khách`, `7 giờ tối tắt đèn bếp`; tới giờ agent tự chạy, kiểm tra lại quyền; xem và huỷ bằng lời (`đang hẹn gì?`, `huỷ hẹn giờ`), trên khung chat hoặc `GET/DELETE /api/v1/schedules` ([ADR-0014](docs/decisions/0014-lenh-hen-gio.md)) |
 | Lịch sử hành động | `GET /api/v1/history` |
 | Dữ liệu mẫu | 30 thiết bị và 13 cảm biến trên dashboard của chủ hộ |
 | Chạy offline (mặc định) | `LLM_DISABLED=true` trong `.env.example`: chỉ dùng luật tiếng Việt, không gọi mạng |
@@ -125,13 +126,14 @@ Mật khẩu chung: `demo1234`
      Id của `con_lon` là `3` trong dữ liệu mẫu.
    - `con_lon` gửi `bật bình nóng lạnh` → lệnh chờ duyệt.
    - Chủ hộ duyệt bằng `POST /api/v1/agent/approvals/{id}` với body `{"approved": true}` → thiết bị bật.
+7. Hẹn giờ: `1 phút nữa bật đèn trần phòng khách` → *"Dạ, 1 phút nữa (lúc HH:MM) mình sẽ bật Đèn chùm."*, khung *Lịch hẹn đang chờ* hiện dưới khung chat; khoảng 1 phút sau đèn bật và agent nhắn kết quả. `huỷ hẹn giờ` để bỏ lịch trước giờ.
 
 ## Hạn chế đã biết
 
 - Kế hoạch nhiều thiết bị cho lệnh như *"tối nay có khách, chuẩn bị phòng khách"* cần LLM hợp lệ. Ở chế độ offline, lệnh này chỉ bật Đèn chùm 100%.
 - Cảnh báo xung đột sở thích (ví dụ bố 26°C, mẹ 24°C) chưa xuất hiện trong các kịch bản đã thử.
 - Khi bật LLM (`LLM_DISABLED=false`) mà khóa là giả hoặc để trống, mỗi lệnh gọi LLM ghi lỗi `AuthenticationError` vào log, và lệnh nhiều ý không được xử lý.
-- Câu tương đối mất mức độ (“giảm một chút” và “giảm nhiều” đều ±10), lệnh có mốc tương lai (“mười phút nữa tắt đèn”) bị thực thi ngay, và agent chưa nhận thiết bị thêm qua giao diện. Danh sách đầy đủ ở mục *Lỗi đã biết* trong [docs/CHANGELOG.md](docs/CHANGELOG.md).
+- Lệnh hẹn giờ chưa hỗ trợ khoảng thời gian (“bật quạt 30 phút”: agent hỏi có làm ngay không) và lịch lặp lại (“tối nào cũng…”, dùng thói quen). Danh sách lỗi đầy đủ ở mục *Lỗi đã biết* trong [docs/CHANGELOG.md](docs/CHANGELOG.md).
 - Tự động hoá theo thời tiết cần Internet để gọi Open-Meteo.
 - MQTT và Postgres chưa được chạy trong bản kiểm tra này.
 

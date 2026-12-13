@@ -36,3 +36,4 @@ Sửa lỗi hay thêm tính năng nhỏ thì chỉ cần ghi trong [`CHANGELOG`]
 | [0011](0011-ha-vi-khong-anh-xa.md) | Bộ đo `ha_vi_native`: câu của HA giữ nguyên, mỗi file test là một nhà riêng (không ánh xạ) | Đã chấp nhận | 2026-12-10 |
 | [0012](0012-chi-so-thong-ke.md) | Chỉ số tab thống kê: offline từ bộ đo; online là độ chính xác theo mong muốn (không bị từ chối, không bị chỉnh tay trong 5 phút), tỉ lệ hỏi lại, phản hồi | Đã chấp nhận | 2026-12-10 |
 | [0013](0013-multi-agent-theo-4-truc.md) | Multi-agent chia theo 4 trục của thầy: agent cá nhân (+ hoà giải), hằng ngày, phòng, cấp bậc, cộng điều phối | Đã chấp nhận | 2026-12-11 |
+| [0014](0014-lenh-hen-gio.md) | Agent hằng ngày lên lịch lệnh hẹn giờ: kết quả `scheduled` riêng, kiểm tra quyền lúc hẹn, lưu kế hoạch cụ thể, tới giờ chạy qua `agent_execution` | Đã chấp nhận | 2026-12-12 |

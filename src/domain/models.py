@@ -457,6 +457,31 @@ class Notification(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, index=True)
 
 
+class ScheduledCommand(Base):
+    """Lệnh hẹn giờ của agent hằng ngày (ADR-0014): kế hoạch đã cụ thể, chạy khi tới ``run_at``.
+
+    Lưu kế hoạch (thiết bị, hành động, tham số) chứ không lưu câu để hiểu lại lúc chạy: tới giờ
+    agent làm đúng việc đã báo khi hẹn. Lúc chạy vẫn đi qua ``agent_execution`` nên quyền,
+    khoá trẻ em và trạng thái thiết bị được kiểm tra lại.
+    """
+
+    __tablename__ = "scheduled_commands"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    household_id: Mapped[int] = mapped_column(ForeignKey("households.id", ondelete="CASCADE"), index=True)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    conversation_id: Mapped[str] = mapped_column(String(64), default="")
+    command_text: Mapped[str] = mapped_column(Text, default="")
+    source_text: Mapped[str] = mapped_column(Text, default="")
+    steps: Mapped[list] = mapped_column(JSON, default=list)
+    run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    # pending | running | done | failed | cancelled | expired
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    result_detail: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class PendingSuggestion(Base):
     """Đề xuất automation/thói quen đang chờ người dùng xử lý (chấp nhận/hoãn/bỏ qua).
 

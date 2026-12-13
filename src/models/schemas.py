@@ -244,6 +244,8 @@ class CommandResponse(BaseModel):
     # Luồng thực thi từng bước cho màn hình luồng (yêu cầu 2): câu nói → hiểu câu → quyết định
     # → lệnh tới thiết bị (topic, payload) → xác nhận → kết quả → trả lời.
     flow: list[dict[str, Any]] = Field(default_factory=list)
+    # Lệnh hẹn giờ vừa lưu (ADR-0014): id, run_at, summary_vi… — None nếu lượt này không hẹn.
+    schedule: dict[str, Any] | None = None
 
 
 class CommandJobAccepted(BaseModel):
