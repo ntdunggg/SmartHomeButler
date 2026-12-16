@@ -3,7 +3,7 @@
 - **Ngày ghi nhận:** 2026-10-29
 - **Commit kiểm tra:** `77dd9ef` (main)
 - **Mức:** Cao
-- **Trạng thái:** ĐÃ SỬA ĐỢT 1 (2026-11-23, nhánh `fix/02-timed-commands`): `src/nlu/temporal.py` + cổng thời gian ở node understand + trường `pending_timed` ([ADR-0009](../decisions/0009-truong-pending-timed.md)). `timed` dev 19.0% → 100%, `ha_vi` dev 67.6% → 70.5%, TC-12 đạt. **ĐÃ LÀM ĐỢT 2** (2026-12-12, nhánh `feature/agent-hang-ngay`, [ADR-0014](../decisions/0014-lenh-hen-gio.md)): agent hằng ngày hẹn giờ thật cho loại A, C và câu trả lời của D; bảng `scheduled_commands`; vòng nền 5 giây chạy qua `agent_execution`; xem / huỷ bằng lời và giao diện. `timed` dev 100% theo đặc tả mới, TC-17 đạt. Loại B và E giữ như đợt 1.
+- **Trạng thái:** ĐÃ SỬA ĐỢT 1 (2026-11-23, nhánh `fix/02-timed-commands`): `src/nlu/temporal.py` + cổng thời gian ở node understand + trường `pending_timed` ([ADR-0009](../decisions/0009-truong-pending-timed.md)). `timed` dev 19.0% → 100%, `ha_vi` dev 67.6% → 70.5%, TC-12 đạt. **ĐÃ LÀM ĐỢT 2** (2026-12-12, commit `b528401`, [ADR-0014](../decisions/0014-lenh-hen-gio.md)): agent hằng ngày hẹn giờ thật cho loại A, C và câu trả lời của D; bảng `scheduled_commands`; vòng nền 5 giây chạy qua `agent_execution`; xem / huỷ bằng lời và giao diện. `timed` dev 100% theo đặc tả mới, TC-17 đạt. Loại B và E giữ như đợt 1.
 - **Script tái hiện:** [`probe_timed_commands.py`](probe_timed_commands.py) (hành vi SmartHomeButler), [`hassil_vi_timer.py`](hassil_vi_timer.py) (nguyên mẫu mẫu câu tiếng Việt trên hassil)
 - **Liên quan:** [Finding 01](01-relative-magnitude.md) §5 đã ghi nhận lỗi này ở dạng một dòng.
 
