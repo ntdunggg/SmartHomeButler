@@ -5,8 +5,10 @@ Vòng nền không chạy trong test: gọi thẳng ``schedules.run_due(now=...)
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy import delete, select
 
 from src.db.session import session_scope
@@ -151,3 +153,88 @@ async def test_more_than_a_day_ahead_is_refused(client, login):
 def test_run_at_is_stored_in_utc():
     now = datetime(2026, 8, 20, 14, 0, tzinfo=UTC)
     assert schedules.as_utc(now.replace(tzinfo=None)) == now
+
+
+# --- Lỗi 22: huỷ bằng lời huỷ thiếu, huỷ ngược ý, hoặc báo đã huỷ mà lịch vẫn chạy ---
+
+TWO = ("Mười phút nữa tắt đèn trần phòng khách.", "Hai mươi phút nữa tắt đèn bếp.")
+
+
+async def _two_schedules(client, headers) -> None:
+    for text in TWO:
+        await _send(client, headers, text)
+    assert [r.status for r in _rows()] == ["pending", "pending"]
+
+
+@pytest.mark.parametrize("text", [
+    "Dừng mọi hẹn giờ.", "Huỷ toàn bộ hẹn giờ.", "Huỷ tất cả các hẹn giờ.", "Huỷ hết hẹn giờ đi.",
+    "Huỷ các lịch hẹn.", "Huỷ hẹn giờ hết đi.", "Tắt mọi hẹn giờ.",
+])
+async def test_cancel_all_cancels_every_schedule(client, login, text):
+    bo = await login("bo")
+    await _two_schedules(client, bo)
+    await _send(client, bo, text)
+    assert [r.status for r in _rows()] == ["cancelled", "cancelled"]
+
+
+@pytest.mark.parametrize("text", ["Dừng cái hẹn giờ.", "Huỷ hẹn giờ giúp mình nhé.", "Đừng hẹn giờ nữa.", "Thôi, khỏi hẹn nữa."])
+async def test_cancel_one_cancels_the_latest(client, login, text):
+    bo = await login("bo")
+    await _two_schedules(client, bo)
+    await _send(client, bo, text)
+    assert [r.status for r in _rows()] == ["pending", "cancelled"]
+
+
+@pytest.mark.parametrize("text", [
+    "Đừng huỷ hẹn giờ.", "Không xoá lịch hẹn.", "Tạm dừng hẹn giờ.", "Cho mình xem toàn bộ hẹn giờ.",
+])
+async def test_sentences_that_must_not_cancel(client, login, text):
+    bo = await login("bo")
+    await _two_schedules(client, bo)
+    body = await _send(client, bo, text)
+    assert [r.status for r in _rows()] == ["pending", "pending"]
+    assert "đã huỷ" not in body["response_vi"].lower()
+
+
+async def test_cancel_named_schedule_cancels_that_one(client, login):
+    bo = await login("bo")
+    await _two_schedules(client, bo)
+    await _send(client, bo, "Huỷ hẹn giờ tắt đèn trần phòng khách.")
+    assert [r.status for r in _rows()] == ["cancelled", "pending"]
+
+
+async def test_cancel_unknown_name_asks_instead_of_guessing(client, login):
+    bo = await login("bo")
+    await _two_schedules(client, bo)
+    body = await _send(client, bo, "Huỷ hẹn giờ bật điều hoà.")
+    assert [r.status for r in _rows()] == ["pending", "pending"]
+    assert "đèn" in body["response_vi"].lower()
+
+
+async def test_cancel_all_tells_owner_about_other_peoples_schedules(client, login):
+    me = await login("me")
+    await _send(client, me, TWO[1])
+    bo = await login("bo")
+    await _send(client, bo, TWO[0])
+    body = await _send(client, bo, "Dừng mọi hẹn giờ.")
+    assert [r.status for r in _rows()] == ["pending", "cancelled"]
+    assert "vẫn còn" in body["response_vi"].lower()
+
+
+async def test_pipeline_cancel_does_not_hide_a_pending_schedule(client, login, monkeypatch):
+    """Câu bộ luật không bắt được mà pipeline (LLM) hiểu là huỷ: phải nói rõ lịch vẫn còn."""
+    from src.services import pipeline_bridge
+
+    bo = await login("bo")
+    await _send(client, bo, TWO[0])
+    monkeypatch.setattr(schedules, "handle_chat", lambda *a, **k: None)
+    real = pipeline_bridge.reason
+
+    def cancelled(*args, **kwargs):
+        result = real(*args, **kwargs)
+        return replace(result, outcome="cancelled", reply="Đã huỷ thao tác.", candidate_plan=None)
+
+    monkeypatch.setattr(pipeline_bridge, "reason", cancelled)
+    body = await _send(client, bo, "Dẹp vụ hẹn kia đi.")
+    assert "vẫn còn" in body["response_vi"].lower()
+    assert _rows()[0].status == "pending"

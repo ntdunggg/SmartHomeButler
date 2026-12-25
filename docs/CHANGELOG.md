@@ -58,6 +58,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - `src/iot/mqtt_bus.py` (`MqttBus`): chỉ phát lại trạng thái do chính backend đổi, không có thiết bị ở đầu kia; thay bằng `MqttDeviceBus` và tiến trình giả lập.
 
 ### Sửa lỗi
+- Huỷ hẹn giờ bằng lời (lỗi 22): “dừng / huỷ mọi, toàn bộ, các hẹn giờ” huỷ hết lịch của người nói; “huỷ hẹn giờ tắt đèn bếp” huỷ đúng lịch được nêu, không có thì hỏi lại; “đừng huỷ”, “tạm dừng”, “xem toàn bộ hẹn giờ” không còn huỷ nhầm. Khi agent đáp “Đã huỷ thao tác” mà lịch vẫn chờ thì nói rõ lịch còn (`src/services/schedules.py`, `src/services/agent_runner.py`).
 - **Lỗi 12 (Chặn, TC-07): agent hoà giải sở thích giữa người dùng chung phòng** ([ADR-0006](decisions/0006-hoa-giai-xung-dot.md), [ADR-0013](decisions/0013-multi-agent-theo-4-truc.md) phần 3). Sở thích thành viên trong bảng `preferences` trước đây chỉ để hiển thị. Nay `src/services/mediation.py` tìm người dùng chung phòng của thiết bị: lệnh không nêu số thì đặt giá trị dung hoà (bố 26°C, mẹ 24°C → 25°C), lệnh nêu số thì giữ và báo, đã có thoả thuận thì dùng lại; thoả thuận lưu ở bảng mới `mediation_agreements`, bị xoá khi chỉnh tay hoặc 👎. Xung đột mới loại `preference`, không chặn. Chi tiết: [findings/12](findings/12-preference-conflict.md).
 - Trang đăng nhập còn tên cũ của dự án (viết cách chữ nên lần đổi tên trước không tìm thấy); đổi thành SmartHomeButler.
 - **Lỗi 03 (Chặn, TC-13): thiết bị và phòng thêm qua giao diện điều khiển được bằng lời.** Theo [ADR-0002](decisions/0002-tang-thiet-bi-theo-home-assistant.md) (đã chấp nhận: thầy chốt phạm vi chỉ mô phỏng): mỗi lượt xử lý dùng danh mục thiết bị + phòng của hộ đọc từ DB (`use_catalog`); `DEVICE_SPECS`, `ROOMS`, `spec_for()` đọc qua danh mục đó nên 15 module không phải sửa. Thiết bị mới lấy tên làm alias. Chi tiết: [findings/03](findings/03-device-registry-db.md).
@@ -71,6 +72,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - `docs/architecture.md` ghi sai rằng luồng duyệt dùng LangGraph `interrupt()`. Thực tế yêu cầu duyệt lưu trong DB và được kiểm tra lại toàn bộ trước khi thực thi.
 
 ### Đo lường
+- `ha_vi` tập `dev` với Gemini (cấu hình `gemini-3.5-flash`, không embedding, commit `07a9378`): **chưa xong, không dùng để báo cáo**. Mới có 108/176 câu của lần 1 (2026-12-24): quota 20 yêu cầu mỗi ngày, một phần mất vào lỗi 5xx của Google. Trên 108 câu đó: chỉ luật 78 đúng, Gemini 91 đúng; sửa được 13 câu, không làm hỏng câu nào, nhưng 2 câu đổi màu được chấm đúng nhầm (lỗi 21) và phần lớn câu hỏi chỉ được đáp là chưa hỗ trợ. 19 lượt có gọi LLM, trung vị 19.4 giây mỗi lượt đó. Thông báo quota của Google ghi model `gemini-3.6-flash`, cần xác minh model thật. Mốc chỉ luật cùng commit: 72.2% (`evals/results/20261223T034403Z_ha_vi_dev_rules/`). Chạy tiếp: `--resume evals/results/20261223T034403Z_ha_vi_dev_llm`.
 - **Sau agent hằng ngày (phần 4):**
   - `timed` dev 100% theo đặc tả mới (23 ca; `evals/results/20261212T155847Z_timed_dev_rules/`).
   - Không đổi: `ha_vi` dev 72.2%, `ha_vi_native` dev 67.3%, smoke 100%.
@@ -96,8 +98,11 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - `ha_vi` với Gemini (`gemini-3.5-flash`, 1 lần, không embedding): **chưa xong**, gói miễn phí hết quota sau 72/174 câu (bộ đo dừng an toàn, không chấm câu dở). Trên 72 câu đã chạy: chỉ luật 87.5%, Gemini 97.2%; LLM sửa được 7 câu (ngày giờ, ai đang ở nhà, dừng hẹn giờ), không làm hỏng câu nào; 12% lượt có gọi LLM, trung vị 6.8 giây mỗi lượt đó. Chạy tiếp: `--resume evals/results/20261108T130212Z_ha_vi_dev_llm`. Đây là số tạm, không dùng để báo cáo cho tới khi đủ 174 câu.
 
 ### Lỗi đã biết
+- Khi có LLM, “tiếp tục TV phòng khách” đáp là đã ở trạng thái phù hợp dù không phát tiếp (lỗi 23).
+- Chưa tạm dừng được lịch hẹn, chỉ huỷ được (agent nói rõ điều này).
+- Khi có LLM, “đặt màu … sang đỏ” thành đặt độ sáng 100% mà không báo là chưa hỗ trợ đổi màu; bộ `ha_vi` chấm nhầm 2 câu này là đúng (lỗi 21).
 - “Giảm độ sáng đèn … 5%” thành đặt 5% thay vì giảm 5, và “tăng đèn … thêm 20%” từ 50% thành đặt 20% (lỗi 19); câu không dấu “giam do sang … mot chut” bị hỏi lại (lỗi 20).
-- Chưa có bộ hẹn giờ thật: câu có thời gian chỉ được hỏi lại hoặc báo chưa hỗ trợ (lỗi 02 đợt 2). Chi tiết: [findings/02](findings/02-timed-commands.md).
+- Hẹn giờ mới có loại “N phút nữa” và “lúc mấy giờ”; câu có khoảng thời gian (“bật đèn 10 phút”) và lệnh lặp lại chưa hẹn được. Chi tiết: [findings/02](findings/02-timed-commands.md).
 - Lệnh tới thiết bị không có trong nhà (van, quạt, cửa garage) bị hỏi lại phòng thay vì báo không có.
 - “Đặt độ sáng lên tối đa” thành bật đèn thay vì đặt 100%; không hiểu đổi màu và nhiệt độ màu đèn.
 - Câu hỏi ngày giờ, “ai đang ở nhà”, “bỏ qua”, “bắt đầu robot hút bụi” bị hiểu thành lệnh thiếu phòng.

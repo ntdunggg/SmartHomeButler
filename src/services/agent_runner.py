@@ -404,6 +404,10 @@ async def _run_command_serialized(
             base_state["response_vi"] = outcome_obj.reply
         elif outcome == "cancelled" or (goal is not None and getattr(goal, "is_cancellation", False)):
             base_state["response_vi"] = outcome_obj.reply or "Đã huỷ thao tác."
+            # Huỷ thao tác không huỷ lịch hẹn: nói rõ, kẻo người dùng tưởng tới giờ thiết bị không chạy (lỗi 22).
+            from src.services import schedules
+
+            base_state["response_vi"] += schedules.still_pending_note(session, user=user, message=message)
         elif outcome == "clarification":
             base_state["response_vi"] = (
                 outcome_obj.clarification.question_vi if outcome_obj.clarification else outcome_obj.reply
