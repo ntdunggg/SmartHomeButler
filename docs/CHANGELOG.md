@@ -72,7 +72,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 - `docs/architecture.md` ghi sai rằng luồng duyệt dùng LangGraph `interrupt()`. Thực tế yêu cầu duyệt lưu trong DB và được kiểm tra lại toàn bộ trước khi thực thi.
 
 ### Đo lường
-- `ha_vi` tập `dev` với Gemini (cấu hình `gemini-3.5-flash`, không embedding, commit `07a9378`): **chưa xong, không dùng để báo cáo**. Mới có 108/176 câu của lần 1 (2026-12-24): quota 20 yêu cầu mỗi ngày, một phần mất vào lỗi 5xx của Google. Trên 108 câu đó: chỉ luật 78 đúng, Gemini 91 đúng; sửa được 13 câu, không làm hỏng câu nào, nhưng 2 câu đổi màu được chấm đúng nhầm (lỗi 21) và phần lớn câu hỏi chỉ được đáp là chưa hỗ trợ. 19 lượt có gọi LLM, trung vị 19.4 giây mỗi lượt đó. Thông báo quota của Google ghi model `gemini-3.6-flash`, cần xác minh model thật. Mốc chỉ luật cùng commit: 72.2% (`evals/results/20261223T034403Z_ha_vi_dev_rules/`). Chạy tiếp: `--resume evals/results/20261223T034403Z_ha_vi_dev_llm`.
+- `ha_vi` tập `dev` với Gemini (cấu hình `gemini-3.5-flash`, không embedding): **đang đo đủ 3 lần, chưa dùng để báo cáo**. Lần 1 xong 2026-12-30 (176 câu): chỉ luật 127 đúng (72.2%), Gemini 141 đúng (80.1%); sửa được 14 câu, không làm hỏng câu nào, nhưng 2 câu đổi màu được chấm đúng nhầm (lỗi 21) nên mức tăng thật là 12 câu, và phần lớn câu hỏi sửa được chỉ là đáp “chưa hỗ trợ” thay vì hỏi phòng. 35 lượt có gọi LLM, trung vị 19.2 giây mỗi lượt đó. Lần 1 đo rải nhiều ngày vì quota 20 yêu cầu mỗi ngày: 165 câu đầu chạy trên mã `07a9378` (một phần lúc có sửa đổi chưa commit), từ câu 166 trên `6d32eb5`; hai bản chỉ khác `agent_runner.py` và `schedules.py`, không nằm trên đường đo. Thông báo quota của Google ghi model `gemini-3.6-flash`, cần xác minh model thật. Mốc chỉ luật: 72.2% (`evals/results/20261223T034403Z_ha_vi_dev_rules/`). Kết quả: `evals/results/20261223T034403Z_ha_vi_dev_llm/`; script tự chạy tiếp mỗi ngày: `evals/results/.gemini_run/run.sh` (máy cục bộ).
 - **Sau agent hằng ngày (phần 4):**
   - `timed` dev 100% theo đặc tả mới (23 ca; `evals/results/20261212T155847Z_timed_dev_rules/`).
   - Không đổi: `ha_vi` dev 72.2%, `ha_vi_native` dev 67.3%, smoke 100%.
@@ -99,6 +99,7 @@ Các nhóm dùng trong mỗi mục: **Thêm**, **Thay đổi**, **Sửa lỗi**,
 
 ### Lỗi đã biết
 - Khi có LLM, “tiếp tục TV phòng khách” đáp là đã ở trạng thái phù hợp dù không phát tiếp (lỗi 23).
+- “Huỷ cả hai hẹn giờ” chưa huỷ được (agent có báo lịch vẫn còn); “dừng đếm ngược”, “đổi hẹn giờ thành 5 phút” bị hỏi phòng (lỗi 24).
 - Chưa tạm dừng được lịch hẹn, chỉ huỷ được (agent nói rõ điều này).
 - Khi có LLM, “đặt màu … sang đỏ” thành đặt độ sáng 100% mà không báo là chưa hỗ trợ đổi màu; bộ `ha_vi` chấm nhầm 2 câu này là đúng (lỗi 21).
 - “Giảm độ sáng đèn … 5%” thành đặt 5% thay vì giảm 5, và “tăng đèn … thêm 20%” từ 50% thành đặt 20% (lỗi 19); câu không dấu “giam do sang … mot chut” bị hỏi lại (lỗi 20).

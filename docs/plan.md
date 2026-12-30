@@ -76,7 +76,7 @@ Mỗi lỗi đi đúng quy trình 7 bước ở cuối file.
 
 - [x] Offline: đọc `evals/results/*/summary.json`, hiển thị độ chính xác theo bộ đo, theo nhóm, theo thời gian (xong 2026-12-10, nhánh `feat/stats-tab`, [ADR-0012](decisions/0012-chi-so-thong-ke.md)).
 - [x] Online: phản hồi người dùng (đồng ý, sửa lại, tự chỉnh tay trong N phút) thành tỉ lệ thành công, tỉ lệ bị sửa, tỉ lệ hỏi lại (xong 2026-12-10): số chính là “đúng ý người dùng”; nút 👍/👎 dưới câu trả lời có thực thi; ghi cả lượt không có kế hoạch. TC-15 đạt.
-- [ ] Chạy lượt Gemini của `ha_vi` trên tập `dev` mới (176 câu) để có bảng so sánh chỉ luật với LLM. Lượt dở dang trước (72/174) không chạy tiếp được vì khoá chia tập đã đổi. **Đang chạy** từ 2026-12-23: 108/176 câu của lần 1 (tới 2026-12-24), mỗi ngày chỉ được 20 yêu cầu; chạy tiếp bằng `--resume evals/results/20261223T034403Z_ha_vi_dev_llm`.
+- [ ] Chạy lượt Gemini của `ha_vi` trên tập `dev` mới (176 câu) để có bảng so sánh chỉ luật với LLM. Lượt dở dang trước (72/174) không chạy tiếp được vì khoá chia tập đã đổi. **Đang chạy** từ 2026-12-23, đủ 3 lần theo giao thức (chốt 2026-12-30): lần 1 xong 2026-12-30, tới nay có 237/528 lượt chấm, dự kiến xong khoảng 03–06/01/2027 vì mỗi ngày chỉ được 20 yêu cầu. Script `evals/results/.gemini_run/run.sh` tự chạy tiếp mỗi ngày.
 
 ## ⑤ Multi-agent (yêu cầu 4)
 
